@@ -1,0 +1,160 @@
+---
+title: "Sites_maps"
+author: "Soren Pedersen"
+date: "2026-12-03"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+
+# Map of Jenne-jeno, Hambarketolo and Kaniana (Inland Niger Delta, Mali)
+Base R only. Run with: Rscript jenne_jeno_sites_map.R
+Coordinates (WGS84 assumed) are modern reference points, NOT taken from the 1995 monograph:
+Hambarketolo, Kaniana: UNESCO World Heritage Centre, property 116, components 005 and 002
+Jenne-jeno: Wikipedia entry for the site
+
+#install packages
+
+```{r, echo=TRUE}
+#install.packages(c("sf", "ggplot2", "ggspatial", "maptiles", "tidyterra", "terra"))
+#install.packages("ggplot2")
+#install.packages("rlang")
+#install.packages("rnaturalearth")
+```
+
+#load libraries
+
+```{r, echo=TRUE}
+library(sf)
+library(ggplot2)
+library(ggspatial)
+library(maptiles)
+library(tidyterra)
+library(rlang)
+library(grid)
+library(rnaturalearth)
+```
+
+### Jenne-jeno, Hambarketolo, Kaniana ###
+
+```{r, echo=TRUE}
+sites <- data.frame(
+  name = c("Jenne-jeno", "Hambarketolo", "Kaniana"),
+  lat  = c(13.890556, 13.895769, 13.912469),
+  lon  = c(-4.540278, -4.541689, -4.569211)
+)
+```
+
+
+
+```{r, echo=TRUE}
+# Project to UTM zone 30N (metres)
+pts <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), 32630)
+```
+
+
+
+```{r area, echo=TRUE}
+b <- st_bbox(st_buffer(pts, 1500))
+b["xmin"] <- b["xmin"] - 1500
+b["ymax"] <- b["ymax"] + 800
+area <- st_as_sfc(b)
+```
+
+
+
+```{r download, echo=TRUE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = 15, crop = TRUE)
+
+xy <- cbind(sites["name"], st_coordinates(pts))
+xy$label_y <- xy$Y + c(-250, 250, 250)
+
+# Wrap the caption so it stays inside the frame
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+
+
+```{r inset, echo=TRUE}
+library(rnaturalearth)
+
+# Approximate extent of the Inland Niger Delta region
+box <- st_bbox(c(xmin = -6, ymin = 13, xmax = -2.5, ymax = 17),
+               crs = st_crs(4326))
+
+# Download river lines and cut them to the extent
+rivers <- ne_download(scale = 10, type = "rivers_lake_centerlines",
+                      category = "physical", returnclass = "sf")
+rivers <- st_crop(st_make_valid(rivers), box)
+
+# One marker for the three sites
+marker <- st_as_sf(data.frame(lon = mean(sites$lon), lat = mean(sites$lat)),
+                   coords = c("lon", "lat"), crs = 4326)
+
+inset <- ggplot() +
+  geom_sf(data = rivers, colour = "black", linewidth = 0.4) +
+  geom_sf(data = marker, shape = 21, size = 2.2, fill = "black", colour = "white") +
+  annotate("text", x = -4.25, y = 16, label = "Inland Niger\nDelta",
+           fontface = "bold", size = 2.1) +
+  coord_sf(xlim = c(-6, -2.5), ylim = c(13, 17), expand = FALSE) +
+  theme_void() +
+  theme(panel.background = element_rect(fill = "white", colour = NA),
+        panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8))
+```
+
+
+
+
+```{r map, echo=TRUE, fig.width=7, fig.height=6.4, dpi=300}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 4, stroke = 1.2, fill = "red", colour = "white") +
+  geom_label(data = xy, aes(X, label_y, label = name), fontface = "bold", size = 3.5) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         style = north_arrow_fancy_orienteering()) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = 32630, expand = FALSE) +
+  labs(title = "Map of Jenne-jeno, Hambarketolo, and Kaniana, Mali",
+       x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+a <- st_bbox(area)
+dx <- unname(a["xmax"] - a["xmin"])
+dy <- unname(a["ymax"] - a["ymin"])
+
+p <- p + annotation_custom(ggplotGrob(inset),
+  xmin = a[["xmin"]] + 0.01 * dx, xmax = a[["xmin"]] + 0.23 * dx,
+  ymin = a[["ymax"]] - 0.33 * dy, ymax = a[["ymax"]] - 0.01 * dy)
+
+print(p)
+```
+
+
+
+```{r save-map, echo=TRUE}
+#ggsave("jenne_jeno_satellite_map.png", p, width = 7, height = 6.4,
+#       dpi = 300, bg = "white")
+```
