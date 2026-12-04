@@ -15,70 +15,106 @@ This is an R Markdown document. Markdown is a simple formatting syntax for autho
 
 When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
 
-
-# Map of Jenne-jeno, Hambarketolo and Kaniana (Inland Niger Delta, Mali)
-Base R only. Run with: Rscript jenne_jeno_sites_map.R
-Coordinates (WGS84 assumed) are modern reference points, NOT taken from the 1995 monograph:
-Hambarketolo, Kaniana: UNESCO World Heritage Centre, property 116, components 005 and 002
-Jenne-jeno: Wikipedia entry for the site
-
 #install packages
 
-```{r, echo=TRUE}
-#install.packages(c("sf", "ggplot2", "ggspatial", "maptiles", "tidyterra", "terra"))
+```{r packages, echo=TRUE}
+#install.packages(c("sf", "ggspatial", "maptiles", "tidyterra", "terra"))
 #install.packages("ggplot2")
 #install.packages("rlang")
 #install.packages("rnaturalearth")
 ```
 
-#load libraries
+# Read libraries
 
-```{r, echo=TRUE}
+```{r libraries, message=FALSE, warning=FALSE}
 library(sf)
 library(ggplot2)
 library(ggspatial)
 library(maptiles)
 library(tidyterra)
-library(rlang)
 library(grid)
 library(rnaturalearth)
 ```
 
-### Jenne-jeno, Hambarketolo, Kaniana ###
 
-```{r, echo=TRUE}
+-----------------------------------------
+### Jenne-jeno, Hambarketolo, Kaniana ###
+-----------------------------------------
+
+Coordinates (WGS84 assumed) are modern reference points, NOT taken from the 1995 monograph:
+
+Hambarketolo, Kaniana: UNESCO World Heritage Centre, property 116, components 005 and 002
+Jenne-jeno: Wikipedia entry for the site
+
+# Settings: "change only this chunk"
+
+```{r settings}
+# --- Archaeological sites (label: "above" or "below" the point) ---
+# Change: Names, coordinates (decimal degrees, west and south negative) and "above" or "below" for each label
 sites <- data.frame(
-  name = c("Jenne-jeno", "Hambarketolo", "Kaniana"),
-  lat  = c(13.890556, 13.895769, 13.912469),
-  lon  = c(-4.540278, -4.541689, -4.569211)
+  name  = c("Jenne-jeno", "Hambarketolo", "Kaniana"),
+  lat   = c(13.890556, 13.895769, 13.912469),
+  lon   = c(-4.540278, -4.541689, -4.569211),
+  label = c("below", "above", "above")
+)
+
+# Change: Title and image file name
+map_title <- "Map of Jenne-jeno, Hambarketolo, and Kaniana"
+file_name <- "jenne_jeno_satellite_map.png"
+save_png  <- FALSE   # TRUE to save the image
+zoom      <- 15      # satellite detail; lower (e.g. 12) for large areas
+
+# --- Town names on the large map (use towns <- NULL for none) ---
+towns <- data.frame(name = "Djenné", lat = 13.90527, lon = -4.55537)
+
+
+
+# --- Small map --- (NO CHANGES BELOW)
+inset_title  <- "Inland Niger Delta"
+inset_extent <- c(xmin = -6, ymin = 13, xmax = -2.5, ymax = 17)
+
+# lx, ly = label position; hj: 0 = text starts there, 1 = ends there, 0.5 = centred
+cities <- data.frame(
+  name = c("Djenné", "Mopti", "Timbuktu"),
+  lon  = c(-4.555, -4.183, -3.007),
+  lat  = c(13.906, 14.484, 16.773),
+  lx   = c(-4.70, -4.05, -3.05),
+  ly   = c(13.90, 14.48, 16.55),
+  hj   = c(1, 0, 0.5)
 )
 ```
 
+# Code: "no changes needed below"
 
+```{r prepare}
+# UTM zone is chosen from the site coordinates
+utm <- (if (mean(sites$lat) >= 0) 32600 else 32700) +
+  floor((mean(sites$lon) + 180) / 6) + 1
 
-```{r, echo=TRUE}
-# Project to UTM zone 30N (metres)
-pts <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), 32630)
-```
+pts <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
 
-
-
-```{r area, echo=TRUE}
-b <- st_bbox(st_buffer(pts, 1500))
-b["xmin"] <- b["xmin"] - 1500
-b["ymax"] <- b["ymax"] + 800
+# Map area: margins grow if the sites are far apart
+s <- st_bbox(pts)
+m <- max(1500, 0.25 * max(s[["xmax"]] - s[["xmin"]], s[["ymax"]] - s[["ymin"]]))
+b <- st_bbox(st_buffer(pts, m))
+b["xmin"] <- b["xmin"] - m           # extra room for the small map
+b["ymax"] <- b["ymax"] + 0.53 * m
 area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26        # figure height to match the map shape
 ```
 
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
 
+# Distance between site names and red dots (higher = further apart)
+label_dist <- 0.065
 
-```{r download, echo=TRUE}
-bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = 15, crop = TRUE)
+xy <- cbind(sites[c("name", "label")], st_coordinates(pts))
+xy$label_y <- xy$Y + ifelse(xy$label == "above", label_dist, -label_dist) * dy
 
-xy <- cbind(sites["name"], st_coordinates(pts))
-xy$label_y <- xy$Y + c(-250, 250, 250)
-
-# Wrap the caption so it stays inside the frame
 citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
                           width = 80), collapse = "\n")
 
@@ -86,51 +122,63 @@ bb <- st_bbox(st_transform(area, 4326))
 three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
 ```
 
+```{r inset, message=FALSE, warning=FALSE}
+e <- inset_extent
+box <- st_bbox(e, crs = st_crs(4326))
 
-
-```{r inset, echo=TRUE}
-library(rnaturalearth)
-
-# Approximate extent of the Inland Niger Delta region
-box <- st_bbox(c(xmin = -6, ymin = 13, xmax = -2.5, ymax = 17),
-               crs = st_crs(4326))
-
-# Download river lines and cut them to the extent
 rivers <- ne_download(scale = 10, type = "rivers_lake_centerlines",
                       category = "physical", returnclass = "sf")
 rivers <- st_crop(st_make_valid(rivers), box)
 
-# One marker for the three sites
+cities_sf <- st_as_sf(cities, coords = c("lon", "lat"), crs = 4326)
 marker <- st_as_sf(data.frame(lon = mean(sites$lon), lat = mean(sites$lat)),
                    coords = c("lon", "lat"), crs = 4326)
 
+ex <- unname(e["xmax"] - e["xmin"])
+ey <- unname(e["ymax"] - e["ymin"])
+
 inset <- ggplot() +
-  geom_sf(data = rivers, colour = "black", linewidth = 0.4) +
-  geom_sf(data = marker, shape = 21, size = 2.2, fill = "black", colour = "white") +
-  annotate("text", x = -4.25, y = 16, label = "Inland Niger\nDelta",
-           fontface = "bold", size = 2.1) +
-  coord_sf(xlim = c(-6, -2.5), ylim = c(13, 17), expand = FALSE) +
+  geom_sf(data = rivers, colour = "grey45", linewidth = 0.4) +
+  geom_sf(data = cities_sf, shape = 15, size = 1.3, colour = "black") +
+  geom_sf(data = marker, shape = 21, size = 3.2, stroke = 0.9,
+          fill = NA, colour = "red") +
+  geom_text(data = cities, aes(lx, ly, label = name, hjust = hj), size = 1.9) +
+  annotate("text", x = e[["xmin"]] + 0.03 * ex, y = e[["ymax"]] - 0.025 * ey,
+           label = inset_title, hjust = 0, vjust = 1, fontface = "bold", size = 2.1) +
+  coord_sf(xlim = unname(e[c("xmin", "xmax")]),
+           ylim = unname(e[c("ymin", "ymax")]), expand = FALSE) +
   theme_void() +
   theme(panel.background = element_rect(fill = "white", colour = NA),
         panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8))
+
+# Size of the small map on the large map
+inset_w <- 0.22 * dx
+inset_h <- inset_w * ey / (ex * cos(mean(e[c("ymin", "ymax")]) * pi / 180))
 ```
 
-
-
-
-```{r map, echo=TRUE, fig.width=7, fig.height=6.4, dpi=300}
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
 p <- ggplot() +
   geom_spatraster_rgb(data = bg, maxcell = Inf) +
   geom_sf(data = pts, shape = 21, size = 4, stroke = 1.2, fill = "red", colour = "white") +
   geom_label(data = xy, aes(X, label_y, label = name), fontface = "bold", size = 3.5) +
   annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  # White box behind the north arrow
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
   annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
                          style = north_arrow_fancy_orienteering()) +
+  # Small map, top left
+  annotation_custom(ggplotGrob(inset),
+    xmin = b[["xmin"]] + 0.01 * dx, xmax = b[["xmin"]] + 0.01 * dx + inset_w,
+    ymin = b[["ymax"]] - 0.01 * dy - inset_h, ymax = b[["ymax"]] - 0.01 * dy) +
   scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
   scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
-  coord_sf(crs = 32630, expand = FALSE) +
-  labs(title = "Map of Jenne-jeno, Hambarketolo, and Kaniana, Mali",
-       x = NULL, y = NULL, caption = citation) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
   theme_minimal() +
   theme(
     plot.title = element_text(hjust = 0.5),
@@ -141,20 +189,528 @@ p <- ggplot() +
     plot.margin = margin(12, 20, 12, 12)
   )
 
-a <- st_bbox(area)
-dx <- unname(a["xmax"] - a["xmin"])
-dy <- unname(a["ymax"] - a["ymin"])
-
-p <- p + annotation_custom(ggplotGrob(inset),
-  xmin = a[["xmin"]] + 0.01 * dx, xmax = a[["xmin"]] + 0.23 * dx,
-  ymin = a[["ymax"]] - 0.33 * dy, ymax = a[["ymax"]] - 0.01 * dy)
+# Town names
+if (!is.null(towns)) {
+  t_xy <- st_coordinates(st_transform(
+    st_as_sf(towns, coords = c("lon", "lat"), crs = 4326), utm))
+  p <- p + annotate("label", x = t_xy[, 1], y = t_xy[, 2] + 0.072 * dy,
+                    label = towns$name, fontface = "bold", size = 3.5)
+}
 
 print(p)
 ```
 
-
-
-```{r save-map, echo=TRUE}
-#ggsave("jenne_jeno_satellite_map.png", p, width = 7, height = 6.4,
-#       dpi = 300, bg = "white")
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
+
+
+
+--------------------------
+### Dia Shoma and Mara ###
+--------------------------
+
+Source: S. K. McIntosh and R. J. McIntosh (2023), "Revisiting site history and regional interaction at the Dia settlement mound complex, Mali", Azania 58(4): 620–653
+
+# Settings: "change only this chunk"
+
+```{r settings}
+# --- Archaeological sites (label: "above" or "below" the point) ---
+# Change: Names, coordinates (decimal degrees, west and south negative) and "above" or "below" for each label
+sites <- data.frame(
+  name  = c("Shoma", "Mara"),
+  lat   = c(14.3535, 14.3502),
+  lon   = c(-4.9651, -4.9514),
+  label = c("above", "below")
+)
+
+# Change: Title and image file name
+map_title <- "Map of Shoma and Mara, Dia"
+file_name <- "dia_satellite_map.png"
+save_png  <- FALSE   # TRUE to save the image
+zoom      <- 15      # satellite detail; lower (e.g. 12) for large areas
+
+# --- Town names on the large map (use towns <- NULL for none) ---
+towns <- data.frame(name = "Dia", lat = 14.3519, lon = -4.9569)
+
+
+
+# --- Small map --- (NO CHANGES BELOW)
+inset_title  <- "Inland Niger Delta"
+inset_extent <- c(xmin = -6, ymin = 13, xmax = -2.5, ymax = 17)
+
+# lx, ly = label position; hj: 0 = text starts there, 1 = ends there, 0.5 = centred
+cities <- data.frame(
+  name = c("Djenné", "Mopti", "Timbuktu"),
+  lon  = c(-4.555, -4.183, -3.007),
+  lat  = c(13.906, 14.484, 16.773),
+  lx   = c(-4.70, -4.05, -3.05),
+  ly   = c(13.90, 14.48, 16.55),
+  hj   = c(1, 0, 0.5)
+)
+```
+
+# Code: "no changes needed below"
+
+```{r prepare}
+# UTM zone is chosen from the site coordinates
+utm <- (if (mean(sites$lat) >= 0) 32600 else 32700) +
+  floor((mean(sites$lon) + 180) / 6) + 1
+
+pts <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+
+# Map area: margins grow if the sites are far apart
+s <- st_bbox(pts)
+m <- max(1500, 0.25 * max(s[["xmax"]] - s[["xmin"]], s[["ymax"]] - s[["ymin"]]))
+b <- st_bbox(st_buffer(pts, m))
+b["xmin"] <- b["xmin"] - m           # extra room for the small map
+b["ymax"] <- b["ymax"] + 0.53 * m
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26        # figure height to match the map shape
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+# Distance between site names and red dots (higher = further apart)
+label_dist <- 0.065
+
+xy <- cbind(sites[c("name", "label")], st_coordinates(pts))
+xy$label_y <- xy$Y + ifelse(xy$label == "above", label_dist, -label_dist) * dy
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r inset, message=FALSE, warning=FALSE}
+e <- inset_extent
+box <- st_bbox(e, crs = st_crs(4326))
+
+rivers <- ne_download(scale = 10, type = "rivers_lake_centerlines",
+                      category = "physical", returnclass = "sf")
+rivers <- st_crop(st_make_valid(rivers), box)
+
+cities_sf <- st_as_sf(cities, coords = c("lon", "lat"), crs = 4326)
+marker <- st_as_sf(data.frame(lon = mean(sites$lon), lat = mean(sites$lat)),
+                   coords = c("lon", "lat"), crs = 4326)
+
+ex <- unname(e["xmax"] - e["xmin"])
+ey <- unname(e["ymax"] - e["ymin"])
+
+inset <- ggplot() +
+  geom_sf(data = rivers, colour = "grey45", linewidth = 0.4) +
+  geom_sf(data = cities_sf, shape = 15, size = 1.3, colour = "black") +
+  geom_sf(data = marker, shape = 21, size = 3.2, stroke = 0.9,
+          fill = NA, colour = "red") +
+  geom_text(data = cities, aes(lx, ly, label = name, hjust = hj), size = 1.9) +
+  annotate("text", x = e[["xmin"]] + 0.03 * ex, y = e[["ymax"]] - 0.025 * ey,
+           label = inset_title, hjust = 0, vjust = 1, fontface = "bold", size = 2.1) +
+  coord_sf(xlim = unname(e[c("xmin", "xmax")]),
+           ylim = unname(e[c("ymin", "ymax")]), expand = FALSE) +
+  theme_void() +
+  theme(panel.background = element_rect(fill = "white", colour = NA),
+        panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8))
+
+# Size of the small map on the large map
+inset_w <- 0.22 * dx
+inset_h <- inset_w * ey / (ex * cos(mean(e[c("ymin", "ymax")]) * pi / 180))
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 4, stroke = 1.2, fill = "red", colour = "white") +
+  geom_label(data = xy, aes(X, label_y, label = name), fontface = "bold", size = 3.5) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  # White box behind the north arrow
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  # Small map, top left
+  annotation_custom(ggplotGrob(inset),
+    xmin = b[["xmin"]] + 0.01 * dx, xmax = b[["xmin"]] + 0.01 * dx + inset_w,
+    ymin = b[["ymax"]] - 0.01 * dy - inset_h, ymax = b[["ymax"]] - 0.01 * dy) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+# Town names
+if (!is.null(towns)) {
+  t_xy <- st_coordinates(st_transform(
+    st_as_sf(towns, coords = c("lon", "lat"), crs = 4326), utm))
+  p <- p + annotate("label", x = t_xy[, 1], y = t_xy[, 2] + 0.072 * dy,
+                    label = towns$name, fontface = "bold", size = 3.5)
+}
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
+
+-----------------
+### Ounjougou ###
+-----------------
+
+Source: Huysecom et al. (2009) The emergence of pottery in Africa during the tenth millennium cal BC: New evidence from Ounjougou (Mali). Antiquity
+
+# Settings: "change only this chunk"
+
+```{r settings}
+# --- Archaeological sites (label: "above" or "below" the point) ---
+# Change: Names, coordinates (decimal degrees, west and south negative) and "above" or "below" for each label
+sites <- data.frame(
+  name  = "Ounjougou",
+  lat   = 14.333,
+  lon   = -3.500,
+  label = "above"
+)
+
+# Change: Title and image file name
+map_title <- "Map of Ounjougou, Mali"
+file_name <- "ounjougou_satellite_map.png"
+save_png  <- FALSE
+zoom      <- 14
+
+# --- Town names on the large map (use towns <- NULL for none) ---
+towns     <- NULL
+
+
+
+# --- Small map --- (NO CHANGES BELOW)
+inset_title  <- "Inland Niger Delta"
+inset_extent <- c(xmin = -5, ymin = 13, xmax = -2, ymax = 16)   # more room at the top
+
+cities <- data.frame(
+  name = c("Mopti", "Bandiagara"),
+  lon  = c(-4.183, -3.610),
+  lat  = c(14.484, 14.350),
+  lx   = c(-4.08, -3.55),
+  ly   = c(14.64, 14.12),
+  hj   = c(0, 0.5)
+)
+```
+
+# Code: "no changes needed below"
+
+```{r prepare}
+# UTM zone is chosen from the site coordinates
+utm <- (if (mean(sites$lat) >= 0) 32600 else 32700) +
+  floor((mean(sites$lon) + 180) / 6) + 1
+
+pts <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+
+# Map area: margins grow if the sites are far apart
+s <- st_bbox(pts)
+m <- max(1500, 0.25 * max(s[["xmax"]] - s[["xmin"]], s[["ymax"]] - s[["ymin"]]))
+b <- st_bbox(st_buffer(pts, m))
+b["xmin"] <- b["xmin"] - m           # extra room for the small map
+b["ymax"] <- b["ymax"] + 0.53 * m
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26        # figure height to match the map shape
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+# Distance between site names and red dots (higher = further apart)
+label_dist <- 0.065
+
+xy <- cbind(sites[c("name", "label")], st_coordinates(pts))
+xy$label_y <- xy$Y + ifelse(xy$label == "above", label_dist, -label_dist) * dy
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r inset, message=FALSE, warning=FALSE}
+e <- inset_extent
+box <- st_bbox(e, crs = st_crs(4326))
+
+rivers <- ne_download(scale = 10, type = "rivers_lake_centerlines",
+                      category = "physical", returnclass = "sf")
+rivers <- st_crop(st_make_valid(rivers), box)
+
+cities_sf <- st_as_sf(cities, coords = c("lon", "lat"), crs = 4326)
+marker <- st_as_sf(data.frame(lon = mean(sites$lon), lat = mean(sites$lat)),
+                   coords = c("lon", "lat"), crs = 4326)
+
+ex <- unname(e["xmax"] - e["xmin"])
+ey <- unname(e["ymax"] - e["ymin"])
+
+# Schematic outline of the Bandiagara Plateau (lon, lat)
+outline <- matrix(c(
+  -4.05, 13.75,  -4.05, 14.20,  -3.95, 14.55,  -3.65, 14.85,
+  -3.25, 15.10,  -2.95, 15.10,  -3.05, 14.90,  -3.20, 14.65,
+  -3.30, 14.45,  -3.50, 14.20,  -3.70, 14.00,  -3.85, 13.80,
+  -4.05, 13.75), ncol = 2, byrow = TRUE)
+plateau <- st_sfc(st_polygon(list(outline)), crs = 4326)
+
+inset <- ggplot() +
+  geom_sf(data = rivers, colour = "grey45", linewidth = 0.4) +
+  geom_sf(data = rivers, colour = "grey45", linewidth = 0.4) +
+  geom_sf(data = cities_sf, shape = 15, size = 1.3, colour = "black") +
+  geom_sf(data = marker, shape = 21, size = 3.2, stroke = 0.9,
+          fill = NA, colour = "red") +
+  geom_text(data = cities, aes(lx, ly, label = name, hjust = hj), size = 1.9) +
+  # White patch that hides the river behind the heading
+  annotate("rect", xmin = e[["xmin"]], xmax = e[["xmin"]] + 0.52 * ex,
+           ymin = e[["ymax"]] - 0.18 * ey, ymax = e[["ymax"]],
+           fill = "white", colour = NA) +
+  annotate("text", x = e[["xmin"]] + 0.03 * ex, y = e[["ymax"]] - 0.025 * ey,
+           label = inset_title, hjust = 0, vjust = 1, fontface = "bold", size = 2.1) +
+  coord_sf(xlim = unname(e[c("xmin", "xmax")]),
+           ylim = unname(e[c("ymin", "ymax")]), expand = FALSE) +
+  theme_void() +
+  theme(panel.background = element_rect(fill = "white", colour = NA),
+        panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8))
+
+# Size of the small map on the large map
+inset_w <- 0.22 * dx
+inset_h <- inset_w * ey / (ex * cos(mean(e[c("ymin", "ymax")]) * pi / 180))
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 4, stroke = 1.2, fill = "red", colour = "white") +
+  geom_label(data = xy, aes(X, label_y, label = name), fontface = "bold", size = 3.5) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  # White box behind the north arrow
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  # Small map, top left
+  annotation_custom(ggplotGrob(inset),
+    xmin = b[["xmin"]] + 0.01 * dx, xmax = b[["xmin"]] + 0.01 * dx + inset_w,
+    ymin = b[["ymax"]] - 0.01 * dy - inset_h, ymax = b[["ymax"]] - 0.01 * dy) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+# Town names
+if (!is.null(towns)) {
+  t_xy <- st_coordinates(st_transform(
+    st_as_sf(towns, coords = c("lon", "lat"), crs = 4326), utm))
+  p <- p + annotate("label", x = t_xy[, 1], y = t_xy[, 2] + 0.072 * dy,
+                    label = towns$name, fontface = "bold", size = 3.5)
+}
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
+
+-----------------
+### Gao Saney ###
+-----------------
+
+Source: Cissé et al. 2013, "Excavations at Gao Saney", Journal of African Archaeology.
+
+OBS: You might need to restart the R session and clear the environment before running!
+
+# Settings: "change only this chunk"
+
+```{r settings}
+# --- Archaeological sites (label: "above" or "below" the point) ---
+# Change: Names, coordinates (decimal degrees, west and south negative) and "above" or "below" for each label
+sites <- data.frame(
+  name  = c("Gao Ancien", "Gao Saney"),
+  lat   = c(16.289, 16.291),
+  lon   = c(-0.047, 0.016),
+  label = c("below", "above")
+)
+
+# Change: Title and image file name
+map_title <- "Map of Gao Ancien and Gao Saney, Mali"
+file_name <- "gao_sites_satellite_map.png"
+save_png  <- FALSE   # TRUE to save the image
+zoom      <- 14      # satellite detail; lower (e.g. 12) for large areas
+
+# --- Town names on the large map (use towns <- NULL for none) ---
+towns <- data.frame(name = "Gao", lat = 16.272, lon = -0.045)
+
+
+
+# --- Small map ---
+inset_title  <- "Niger Bend"
+inset_extent <- c(xmin = -1.5, ymin = 15.3, xmax = 1.5, ymax = 17.5)
+
+cities <- data.frame(
+  name = "Gao",
+  lon  = -0.045,
+  lat  = 16.272,
+  lx   = -0.15,
+  ly   = 16.272,
+  hj   = 1
+)
+```
+
+# Code: "no changes needed below"
+
+```{r prepare}
+# UTM zone is chosen from the site coordinates
+utm <- (if (mean(sites$lat) >= 0) 32600 else 32700) +
+  floor((mean(sites$lon) + 180) / 6) + 1
+
+pts <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+
+# Map area: margins grow if the sites are far apart
+s <- st_bbox(pts)
+m <- max(1500, 0.25 * max(s[["xmax"]] - s[["xmin"]], s[["ymax"]] - s[["ymin"]]))
+b <- st_bbox(st_buffer(pts, m))
+b["ymax"] <- b["ymax"] + 0.53 * m
+b["ymin"] <- b["ymin"] - m          # extra room south for Gao
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26        # figure height to match the map shape
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+# Distance between site names and red dots (higher = further apart)
+label_dist <- 0.065
+
+xy <- cbind(sites[c("name", "label")], st_coordinates(pts))
+xy$label_y <- xy$Y + ifelse(xy$label == "above", label_dist, -label_dist) * dy
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r inset, message=FALSE, warning=FALSE}
+e <- inset_extent
+box <- st_bbox(e, crs = st_crs(4326))
+
+rivers <- ne_download(scale = 10, type = "rivers_lake_centerlines",
+                      category = "physical", returnclass = "sf")
+rivers <- st_crop(st_make_valid(rivers), box)
+
+cities_sf <- st_as_sf(cities, coords = c("lon", "lat"), crs = 4326)
+marker <- st_as_sf(data.frame(lon = mean(sites$lon), lat = mean(sites$lat)),
+                   coords = c("lon", "lat"), crs = 4326)
+
+ex <- unname(e["xmax"] - e["xmin"])
+ey <- unname(e["ymax"] - e["ymin"])
+
+inset <- ggplot() +
+  geom_sf(data = rivers, colour = "grey45", linewidth = 0.4) +
+  geom_sf(data = cities_sf, shape = 15, size = 1.3, colour = "black") +
+  geom_sf(data = marker, shape = 21, size = 3.2, stroke = 0.9,
+          fill = NA, colour = "red") +
+  geom_text(data = cities, aes(lx, ly, label = name, hjust = hj), size = 1.9) +
+  annotate("text", x = e[["xmin"]] + 0.03 * ex, y = e[["ymax"]] - 0.025 * ey,
+           label = inset_title, hjust = 0, vjust = 1, fontface = "bold", size = 2.1) +
+  coord_sf(xlim = unname(e[c("xmin", "xmax")]),
+           ylim = unname(e[c("ymin", "ymax")]), expand = FALSE) +
+  theme_void() +
+  theme(panel.background = element_rect(fill = "white", colour = NA),
+        panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8))
+
+# Size of the small map on the large map
+inset_w <- 0.22 * dx
+inset_h <- inset_w * ey / (ex * cos(mean(e[c("ymin", "ymax")]) * pi / 180))
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 4, stroke = 1.2, fill = "red", colour = "white") +
+  geom_label(data = xy, aes(X, label_y, label = name), fontface = "bold", size = 3.5) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  # White box behind the north arrow
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  # Small map, top left
+  annotation_custom(ggplotGrob(inset),
+    xmin = b[["xmin"]] + 0.01 * dx, xmax = b[["xmin"]] + 0.01 * dx + inset_w,
+    ymin = b[["ymax"]] - 0.01 * dy - inset_h, ymax = b[["ymax"]] - 0.01 * dy) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+# Town names
+if (!is.null(towns)) {
+  t_xy <- st_coordinates(st_transform(
+    st_as_sf(towns, coords = c("lon", "lat"), crs = 4326), utm))
+  p <- p + annotate("label", x = t_xy[, 1], y = t_xy[, 2] + 0.072 * dy,
+                    label = towns$name, fontface = "bold", size = 3.5)
+}
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
+
