@@ -39,9 +39,9 @@ library(ggrepel)
 ```
 
 
---------------------
-### Map of areas ###
---------------------
+----------------------
+### Map of regions ###
+----------------------
 
 
 ```{r settings}
@@ -50,10 +50,10 @@ file_name <- "west_africa_regions_map.png"
 save_png  <- FALSE
 
 # Map extent (wide format; room at top left for the Africa locator map)
-extent <- c(xmin = -13.0, ymin = 10.3, xmax = 3.5, ymax = 19.8)
+extent <- c(xmin = -13.0, ymin = 10.3, xmax = 2.0, ymax = 19.8)
 
 # Size of the Africa locator map (share of the map width)
-africa_share <- 0.136
+africa_share <- 0.15
 
 # Sites (red dots)
 sites <- data.frame(
@@ -63,27 +63,39 @@ sites <- data.frame(
            "Jenne-jeno", "Hambarketolo", "Kaniana",
            "Toguere Doupwil", "Toguere Galia",
            "Sadia", "Dourou-Boro", "Pégué Cave A", "Windé Koroji",
-           "Gao Saney",
+           "Gao Saney", "Gao Ancien",
            "Karkarichinkat Nord", "Karkarichinkat Sud",
-           "Dia", "Dhar Tichitt", "Korounkorokalé"),
+           "Dia-Shoma", "Dia-Mara",
+           "Korounkorokalé", "Akumbu",
+           "Ounjougou", "Dangandouloun",
+           "Tombouze 1 (TBZ1)",
+           "Dhar Tagant", "Dhar Tichitt", "Dhar Oualata"),
   lat  = c(15.766,
            15.350, 15.401, 15.335, 15.538,
            15.786, 15.777,
            13.890556, 13.895769, 13.912469,
            14.525, 13.960,
            14.409, 14.285, 14.437, 15.113,
-           16.2508,
+           16.291, 16.289,
            16.905, 16.873,
-           14.352, 18.452, 12.040),
+           14.3535, 14.3502,
+           12.45, 15.07,
+           14.333, 14.333,
+           16.73,
+           18.35, 18.45, 17.90),
   lon  = c(-7.969,
            -5.483, -5.415, -5.517, -5.428,
            -4.398, -4.337,
            -4.540278, -4.541689, -4.569211,
            -4.105, -4.440,
            -3.825, -3.441, -3.285, -2.955,
-           -0.0031,
+           0.016, -0.047,
            0.208, 0.192,
-           -4.957, -9.405, -8.456)
+           -4.9651, -4.9514,
+           -8.17, -5.59,
+           -3.500, -3.500,
+           -2.93,
+           -11.05, -9.40, -7.80)
 )
 
 # lx, ly = label position; hj: 0 = text starts there, 1 = ends there, 0.5 = centred
@@ -111,10 +123,10 @@ highlight <- list(
                   lat = c(16.1, 16.0, 16.9, 17.8, 18.5, 18.4, 17.4, 16.7)),
   Band    = cbind(lon = c(-3.88, -3.3, -2.5, -1.9, -2.2, -3.0, -3.85),
                   lat = c(14.1, 13.6, 14.0, 14.9, 15.4, 15.45, 14.9)),
-  Tich    = cbind(lon = c(-10.2, -9.2, -8.3, -7.5, -6.7, -6.4, -6.8, -7.7, -7.4,
-                          -8.0, -8.8, -9.6, -10.2),
-                  lat = c(19.3, 19.1, 18.7, 18.1, 17.5, 16.8, 16.0, 16.0, 16.8,
-                          17.4, 18.0, 18.4, 18.6)),
+  Tich    = cbind(lon = c(-11.6, -10.5, -9.2, -8.3, -7.5, -6.7, -6.4, -6.8, -7.7,
+                          -7.4, -8.0, -8.8, -9.6, -10.4, -11.3, -11.7),
+                  lat = c(19.2, 19.4, 19.1, 18.7, 18.1, 17.5, 16.8, 16.0, 16.0,
+                          16.8, 17.4, 18.0, 18.3, 18.05, 17.95, 18.4)),
   Mande   = cbind(lon = c(-9.5, -8.0, -6.8, -6.6, -7.6, -9.0),
                   lat = c(11.1, 10.6, 11.2, 12.7, 13.4, 13.1))
 )
@@ -128,7 +140,7 @@ highlight_label <- data.frame(
   label = c("IND", "Méma\nplain", "Lakes\nRegion", "Niger\nBend",
             "Tilemsi\nValley", "Bandiagara\nplateau", "Tichitt\nescarpments",
             "Pays\nMande"),
-  lx    = c(-4.6, -6.3, -4.3, -1.6, 0.15, -2.6, -9.0, -8.0),
+  lx    = c(-4.6, -6.3, -4.3, -1.6, 0.15, -2.6, -10.0, -8.0),
   ly    = c(15.0, 14.9, 16.5, 16.45, 17.9, 13.95, 18.95, 11.55),
   hj    = c(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5)
 )
@@ -222,8 +234,8 @@ africa_map <- ggplot() +
 # Size and position on the main map (top left)
 af_w <- africa_share * ex
 af_h <- af_w * diff(af_y) / diff(af_x) * cos(mean(e[c("ymin", "ymax")]) * pi / 180)
-af_x0 <- e[["xmin"]] + 0.012 * ex
-af_y1 <- e[["ymax"]] - 0.015 * ey
+af_x0 <- e[["xmax"]] - 0.012 * ex - af_w
+af_y1 <- e[["ymin"]] + 0.015 * ey + af_h
 ```
 
 ```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
@@ -250,9 +262,9 @@ p <- p +
   geom_text(data = country_labels, aes(lx, ly, label = name),
             size = 3.2, colour = "grey20", fontface = "bold") +
   annotation_scale(location = "bl", style = "bar") +
-  annotation_north_arrow(location = "tr", which_north = "true",
+  annotation_north_arrow(location = "tl", which_north = "true",
                          height = unit(1.3, "cm"), width = unit(1.3, "cm"),
-                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         pad_x = unit(0.05, "cm"), pad_y = unit(0.25, "cm"),
                          style = north_arrow_fancy_orienteering()) +
   # Africa locator map, top left
   annotation_custom(ggplotGrob(africa_map),
@@ -312,8 +324,10 @@ if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "w
 ### Map of all sites ###
 ------------------------
 
+OBS: Not good
 
 ```{r settings}
+# Sites (red dots)
 sites <- data.frame(
   name = c("Koumbi Saleh",
            "Kobadi", "Bérétouma", "Ndondi Tossokel", "Faïta",
@@ -321,43 +335,66 @@ sites <- data.frame(
            "Jenne-jeno", "Hambarketolo", "Kaniana",
            "Toguere Doupwil", "Toguere Galia",
            "Sadia", "Dourou-Boro", "Pégué Cave A", "Windé Koroji",
-           "Gao Saney",
-           "Karkarichinkat Nord", "Karkarichinkat Sud"),
+           "Gao Saney", "Gao Ancien",
+           "Karkarichinkat Nord", "Karkarichinkat Sud",
+           "Dia-Shoma", "Dia-Mara",
+           "Korounkorokalé", "Akumbu",
+           "Ounjougou", "Dangandouloun",
+           "Tombouze 1 (TBZ1)",
+           "Dhar Tagant", "Dhar Tichitt", "Dhar Oualata"),
   lat  = c(15.766,
            15.350, 15.401, 15.335, 15.538,
            15.786, 15.777,
            13.890556, 13.895769, 13.912469,
            14.525, 13.960,
            14.409, 14.285, 14.437, 15.113,
-           16.2508,
-           16.905, 16.873),
+           16.291, 16.289,
+           16.905, 16.873,
+           14.3535, 14.3502,
+           12.45, 15.07,
+           14.333, 14.333,
+           16.73,
+           18.35, 18.45, 17.90),
   lon  = c(-7.969,
            -5.483, -5.415, -5.517, -5.428,
            -4.398, -4.337,
            -4.540278, -4.541689, -4.569211,
            -4.105, -4.440,
            -3.825, -3.441, -3.285, -2.955,
-           -0.0031,
-           0.208, 0.192)
+           0.016, -0.047,
+           0.208, 0.192,
+           -4.9651, -4.9514,
+           -8.17, -5.59,
+           -3.500, -3.500,
+           -2.93,
+           -11.05, -9.40, -7.80)
 )
 
-# Close sites share one label (use site_labels <- NULL to label every site)
+# Close sites share one label box, written as their numbers
+# (number = position in the sites list above: 1 = Koumbi Saleh ... 30 = Dhar Oualata)
 site_labels <- data.frame(
-  name  = c("Koumbi Saleh",
-            "Kobadi, Bérétouma,\nNdondi Tossokel, Faïta",
-            "Mouyssam II, Toubel",
-            "Jenne-jeno, Hambarketolo,\nKaniana",
-            "Toguere Doupwil", "Toguere Galia", "Sadia",
-            "Dourou-Boro,\nPégué Cave A",
-            "Windé Koroji", "Gao Saney",
-            "Karkarichinkat\nNord and Sud"),
-  lat   = c(15.766, 15.406, 15.782, 13.900, 14.525, 13.960, 14.409,
-            14.361, 15.113, 16.2508, 16.889),
-  lon   = c(-7.969, -5.461, -4.368, -4.550, -4.105, -4.440, -3.825,
-            -3.363, -2.955, -0.0031, 0.200),
-  label = c("above", "above", "above", "below", "above", "below", "below",
-            "below", "above", "below", "above")
+  name  = c("1",
+            "2, 3, 4, 5, 24",
+            "6, 7",
+            "21, 22",
+            "8, 9, 10, 12",
+            "11",
+            "13, 14, 15, 25, 26",
+            "16",
+            "27",
+            "17, 18",
+            "19, 20",
+            "23",
+            "28", "29", "30"),
+  lat   = c(15.766, 15.300, 15.782, 14.352, 13.915, 14.525, 14.370, 15.113,
+            16.730, 16.290, 16.889, 12.450, 18.350, 18.450, 17.900),
+  lon   = c(-7.969, -5.500, -4.368, -4.958, -4.530, -4.105, -3.500, -2.955,
+            -2.930, -0.015, 0.200, -8.170, -11.050, -9.400, -7.800),
+  label = c("below", "above", "above", "below", "below", "above", "below", "below",
+            "above", "below", "above", "below", "below", "above", "above")
 )
+
+
 
 map_title <- "Map of the archaeological sites in Mali and Mauritania"
 file_name <- "grand_map_satellite.png"
@@ -412,12 +449,12 @@ p <- ggplot() +
   geom_spatraster_rgb(data = bg, maxcell = Inf) +
   geom_sf(data = pts, shape = 21, size = 3, stroke = 1, fill = "red", colour = "white") +
   geom_label_repel(data = xy[xy$label == "above", ], aes(X, Y, label = name),
-                   nudge_y = 0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
-                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   nudge_y = 0.07 * dy, fontface = "bold", size = 2.4, lineheight = 0.9,
+                   box.padding = 0.25, point.padding = 0.2, min.segment.length = 0,
                    segment.colour = "white", max.overlaps = Inf, seed = 1) +
   geom_label_repel(data = xy[xy$label == "below", ], aes(X, Y, label = name),
-                   nudge_y = -0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
-                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   nudge_y = -0.07 * dy, fontface = "bold", size = 2.4, lineheight = 0.9,
+                   box.padding = 0.25, point.padding = 0.2, min.segment.length = 0,
                    segment.colour = "white", max.overlaps = Inf, seed = 1) +
   annotation_scale(location = "bl", style = "bar", text_col = "white") +
   annotation_custom(rectGrob(
@@ -456,8 +493,1475 @@ print(p)
 ```
 
 ```{r save-map}
-if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
+
+
+
+-----------------------
+### Maps pr. region ###
+-----------------------
+
+### IND ###
+
+```{r settings}
+# Region: one of "IND", "Mema", "Lakes", "Bend", "Tilemsi", "Band", "Tich", "Mande"
+region <- "IND"
+
+region_titles <- c(IND = "Inland Niger Delta (IND)", Mema = "Méma plain",
+                   Lakes = "Lakes Region", Bend = "Niger Bend",
+                   Tilemsi = "Tilemsi Valley", Band = "Bandiagara plateau",
+                   Tich = "Tichitt escarpments", Mande = "Pays Mande")
+
+# Sites that are in the map although they lie outside the outline (names), or are left out
+add_sites  <- c()
+drop_sites <- c()
+
+# All sites (only those inside the region outline are shown)
+sites <- data.frame(
+  name = c("Koumbi Saleh",
+           "Kobadi", "Bérétouma", "Ndondi Tossokel", "Faïta",
+           "Mouyssam II", "Toubel",
+           "Jenne-jeno", "Hambarketolo", "Kaniana",
+           "Toguere Doupwil", "Toguere Galia",
+           "Sadia", "Dourou-Boro", "Pégué Cave A", "Windé Koroji",
+           "Gao Saney", "Gao Ancien",
+           "Karkarichinkat Nord", "Karkarichinkat Sud",
+           "Dia-Shoma", "Dia-Mara",
+           "Korounkorokalé", "Akumbu",
+           "Ounjougou", "Dangandouloun",
+           "Tombouze 1 (TBZ1)",
+           "Dhar Tagant", "Dhar Tichitt", "Dhar Oualata"),
+  lat  = c(15.766,
+           15.350, 15.401, 15.335, 15.538,
+           15.786, 15.777,
+           13.890556, 13.895769, 13.912469,
+           14.525, 13.960,
+           14.409, 14.285, 14.437, 15.113,
+           16.291, 16.289,
+           16.905, 16.873,
+           14.3535, 14.3502,
+           12.45, 15.07,
+           14.333, 14.333,
+           16.73,
+           18.35, 18.45, 17.90),
+  lon  = c(-7.969,
+           -5.483, -5.415, -5.517, -5.428,
+           -4.398, -4.337,
+           -4.540278, -4.541689, -4.569211,
+           -4.105, -4.440,
+           -3.825, -3.441, -3.285, -2.955,
+           0.016, -0.047,
+           0.208, 0.192,
+           -4.9651, -4.9514,
+           -8.17, -5.59,
+           -3.500, -3.500,
+           -2.93,
+           -11.05, -9.40, -7.80)
+)
+
+# Regions (approximate outlines from the regions map)
+highlight <- list(
+  IND     = cbind(lon = c(-5.2, -4.3, -3.98, -4.0, -4.45, -5.0, -5.2),
+                  lat = c(13.5, 13.35, 14.0, 14.9, 15.4, 15.2, 14.5)),
+  Mema    = cbind(lon = c(-7.0, -6.0, -5.4, -5.35, -5.25, -6.2, -7.1),
+                  lat = c(14.2, 14.0, 14.5, 15.2, 15.85, 16.0, 15.4)),
+  Lakes   = cbind(lon = c(-4.95, -3.75, -3.6, -3.9, -4.55, -5.0),
+                  lat = c(15.65, 15.6, 16.2, 17.0, 17.1, 16.3)),
+  Bend    = cbind(lon = c(-3.45, -2.0, -0.6, 1.0, 1.5, 0.7, -0.8, -2.5, -3.45),
+                  lat = c(16.3, 15.9, 15.6, 15.9, 16.9, 17.7, 17.6, 17.3, 17.05)),
+  Tilemsi = cbind(lon = c(-0.2, 0.35, 0.55, 0.5, 0.2, -0.1, -0.05, -0.25),
+                  lat = c(16.1, 16.0, 16.9, 17.8, 18.5, 18.4, 17.4, 16.7)),
+  Band    = cbind(lon = c(-3.88, -3.3, -2.5, -1.9, -2.2, -3.0, -3.85),
+                  lat = c(14.1, 13.6, 14.0, 14.9, 15.4, 15.45, 14.9)),
+  Tich    = cbind(lon = c(-11.6, -10.5, -9.2, -8.3, -7.5, -6.7, -6.4, -6.8, -7.7,
+                          -7.4, -8.0, -8.8, -9.6, -10.4, -11.3, -11.7),
+                  lat = c(19.2, 19.4, 19.1, 18.7, 18.1, 17.5, 16.8, 16.0, 16.0,
+                          16.8, 17.4, 18.0, 18.3, 18.05, 17.95, 18.4)),
+  Mande   = cbind(lon = c(-9.5, -8.0, -6.8, -6.6, -7.6, -9.0),
+                  lat = c(11.1, 10.6, 11.2, 12.7, 13.4, 13.1))
+)
+
+map_title  <- paste("Archaeological sites:", region_titles[[region]])
+file_name  <- paste0("map_", region, ".png")
+save_png   <- FALSE
+zoom       <- 9
+margin     <- 0.12   # space around the outline (share of its size)
+min_ratio  <- 1.2    # map is at least this many times wider than high
+group_dist <- 0.03   # sites closer than this (share of map width) share one label
+```
+
+```{r prepare, message=FALSE, warning=FALSE}
+# Rounded corners
+smooth_poly <- function(m, iter = 3) {
+  m <- unname(as.matrix(m))
+  for (i in seq_len(iter)) {
+    n  <- nrow(m)
+    m2 <- rbind(m, m[1, ])
+    a  <- 0.75 * m2[1:n, ] + 0.25 * m2[2:(n + 1), ]
+    b  <- 0.25 * m2[1:n, ] + 0.75 * m2[2:(n + 1), ]
+    m  <- matrix(NA_real_, 2 * n, 2)
+    m[seq(1, 2 * n, 2), ] <- a
+    m[seq(2, 2 * n, 2), ] <- b
+  }
+  m
+}
+
+# Outline of the chosen region
+poly    <- smooth_poly(highlight[[region]])
+poly_sf <- st_sfc(st_polygon(list(rbind(poly, poly[1, ]))), crs = 4326)
+
+# Keep the sites inside the outline (plus add_sites, minus drop_sites)
+sites_ll <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
+suppressMessages(sf_use_s2(FALSE))
+inside <- lengths(st_within(sites_ll, poly_sf)) > 0
+suppressMessages(sf_use_s2(TRUE))
+keep  <- (inside | sites$name %in% add_sites) & !(sites$name %in% drop_sites)
+sites <- sites[keep, ]
+stopifnot(nrow(sites) > 0)
+
+utm <- 32600 + floor((mean(poly[, 1]) + 180) / 6) + 1
+
+pts      <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+poly_utm <- st_transform(poly_sf, utm)
+
+# Map area: outline and sites, plus a margin
+b  <- st_bbox(c(st_geometry(poly_utm), st_geometry(pts)))
+m  <- margin * max(b[["xmax"]] - b[["xmin"]], b[["ymax"]] - b[["ymin"]])
+b["xmin"] <- b["xmin"] - m; b["xmax"] <- b["xmax"] + m
+b["ymin"] <- b["ymin"] - m; b["ymax"] <- b["ymax"] + m
+
+# Never narrower than min_ratio times the height
+dy0   <- b[["ymax"]] - b[["ymin"]]
+dx0   <- b[["xmax"]] - b[["xmin"]]
+min_w <- min_ratio * dy0
+if (dx0 < min_w) {
+  pad <- (min_w - dx0) / 2
+  b["xmin"] <- b["xmin"] - pad
+  b["xmax"] <- b["xmax"] + pad
+}
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26
+
+# Close sites share one label box
+xyc <- st_coordinates(pts)
+grp <- if (nrow(sites) > 1) cutree(hclust(dist(xyc), "single"), h = group_dist * dx) else 1
+xy <- do.call(rbind, lapply(split(seq_len(nrow(sites)), grp), function(i) {
+  nm <- sapply(split(sites$name[i], ceiling(seq_along(i) / 2)), paste, collapse = ", ")
+  data.frame(name = paste(nm, collapse = ",\n"),
+             X = mean(xyc[i, 1]), Y = mean(xyc[i, 2]))
+}))
+xy$label <- ifelse(xy$Y >= mean(xyc[, 2]), "above", "below")
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 3, stroke = 1, fill = "red", colour = "white") +
+  geom_label_repel(data = xy[xy$label == "above", ], aes(X, Y, label = name),
+                   nudge_y = 0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  geom_label_repel(data = xy[xy$label == "below", ], aes(X, Y, label = name),
+                   nudge_y = -0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
+
+
+### Bandiagara plateau ###
+
+```{r settings}
+# Region: one of "IND", "Mema", "Lakes", "Bend", "Tilemsi", "Band", "Tich", "Mande"
+region <- "Band"
+
+region_titles <- c(IND = "Inland Niger Delta (IND)", Mema = "Méma plain",
+                   Lakes = "Lakes Region", Bend = "Niger Bend",
+                   Tilemsi = "Tilemsi Valley", Band = "Bandiagara plateau",
+                   Tich = "Tichitt escarpments", Mande = "Pays Mande")
+
+# Sites that are in the map although they lie outside the outline (names), or are left out
+add_sites  <- c()
+drop_sites <- c()
+
+# All sites (only those inside the region outline are shown)
+sites <- data.frame(
+  name = c("Koumbi Saleh",
+           "Kobadi", "Bérétouma", "Ndondi Tossokel", "Faïta",
+           "Mouyssam II", "Toubel",
+           "Jenne-jeno", "Hambarketolo", "Kaniana",
+           "Toguere Doupwil", "Toguere Galia",
+           "Sadia", "Dourou-Boro", "Pégué Cave A", "Windé Koroji",
+           "Gao Saney", "Gao Ancien",
+           "Karkarichinkat Nord", "Karkarichinkat Sud",
+           "Dia-Shoma", "Dia-Mara",
+           "Korounkorokalé", "Akumbu",
+           "Ounjougou", "Dangandouloun",
+           "Tombouze 1 (TBZ1)",
+           "Dhar Tagant", "Dhar Tichitt", "Dhar Oualata"),
+  lat  = c(15.766,
+           15.350, 15.401, 15.335, 15.538,
+           15.786, 15.777,
+           13.890556, 13.895769, 13.912469,
+           14.525, 13.960,
+           14.409, 14.285, 14.437, 15.113,
+           16.291, 16.289,
+           16.905, 16.873,
+           14.3535, 14.3502,
+           12.45, 15.07,
+           14.333, 14.333,
+           16.73,
+           18.35, 18.45, 17.90),
+  lon  = c(-7.969,
+           -5.483, -5.415, -5.517, -5.428,
+           -4.398, -4.337,
+           -4.540278, -4.541689, -4.569211,
+           -4.105, -4.440,
+           -3.825, -3.441, -3.285, -2.955,
+           0.016, -0.047,
+           0.208, 0.192,
+           -4.9651, -4.9514,
+           -8.17, -5.59,
+           -3.500, -3.500,
+           -2.93,
+           -11.05, -9.40, -7.80)
+)
+
+# Regions (approximate outlines from the regions map)
+highlight <- list(
+  IND     = cbind(lon = c(-5.2, -4.3, -3.98, -4.0, -4.45, -5.0, -5.2),
+                  lat = c(13.5, 13.35, 14.0, 14.9, 15.4, 15.2, 14.5)),
+  Mema    = cbind(lon = c(-7.0, -6.0, -5.4, -5.35, -5.25, -6.2, -7.1),
+                  lat = c(14.2, 14.0, 14.5, 15.2, 15.85, 16.0, 15.4)),
+  Lakes   = cbind(lon = c(-4.95, -3.75, -3.6, -3.9, -4.55, -5.0),
+                  lat = c(15.65, 15.6, 16.2, 17.0, 17.1, 16.3)),
+  Bend    = cbind(lon = c(-3.45, -2.0, -0.6, 1.0, 1.5, 0.7, -0.8, -2.5, -3.45),
+                  lat = c(16.3, 15.9, 15.6, 15.9, 16.9, 17.7, 17.6, 17.3, 17.05)),
+  Tilemsi = cbind(lon = c(-0.2, 0.35, 0.55, 0.5, 0.2, -0.1, -0.05, -0.25),
+                  lat = c(16.1, 16.0, 16.9, 17.8, 18.5, 18.4, 17.4, 16.7)),
+  Band    = cbind(lon = c(-3.88, -3.3, -2.5, -1.9, -2.2, -3.0, -3.85),
+                  lat = c(14.1, 13.6, 14.0, 14.9, 15.4, 15.45, 14.9)),
+  Tich    = cbind(lon = c(-11.6, -10.5, -9.2, -8.3, -7.5, -6.7, -6.4, -6.8, -7.7,
+                          -7.4, -8.0, -8.8, -9.6, -10.4, -11.3, -11.7),
+                  lat = c(19.2, 19.4, 19.1, 18.7, 18.1, 17.5, 16.8, 16.0, 16.0,
+                          16.8, 17.4, 18.0, 18.3, 18.05, 17.95, 18.4)),
+  Mande   = cbind(lon = c(-9.5, -8.0, -6.8, -6.6, -7.6, -9.0),
+                  lat = c(11.1, 10.6, 11.2, 12.7, 13.4, 13.1))
+)
+
+map_title  <- paste("Archaeological sites:", region_titles[[region]])
+file_name  <- paste0("map_", region, ".png")
+save_png   <- FALSE
+zoom       <- 9
+margin     <- 0.12   # space around the outline (share of its size)
+min_ratio  <- 1.2    # map is at least this many times wider than high
+group_dist <- 0.03   # sites closer than this (share of map width) share one label
+```
+
+```{r prepare, message=FALSE, warning=FALSE}
+# Rounded corners
+smooth_poly <- function(m, iter = 3) {
+  m <- unname(as.matrix(m))
+  for (i in seq_len(iter)) {
+    n  <- nrow(m)
+    m2 <- rbind(m, m[1, ])
+    a  <- 0.75 * m2[1:n, ] + 0.25 * m2[2:(n + 1), ]
+    b  <- 0.25 * m2[1:n, ] + 0.75 * m2[2:(n + 1), ]
+    m  <- matrix(NA_real_, 2 * n, 2)
+    m[seq(1, 2 * n, 2), ] <- a
+    m[seq(2, 2 * n, 2), ] <- b
+  }
+  m
+}
+
+# Outline of the chosen region
+poly    <- smooth_poly(highlight[[region]])
+poly_sf <- st_sfc(st_polygon(list(rbind(poly, poly[1, ]))), crs = 4326)
+
+# Keep the sites inside the outline (plus add_sites, minus drop_sites)
+sites_ll <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
+suppressMessages(sf_use_s2(FALSE))
+inside <- lengths(st_within(sites_ll, poly_sf)) > 0
+suppressMessages(sf_use_s2(TRUE))
+keep  <- (inside | sites$name %in% add_sites) & !(sites$name %in% drop_sites)
+sites <- sites[keep, ]
+stopifnot(nrow(sites) > 0)
+
+utm <- 32600 + floor((mean(poly[, 1]) + 180) / 6) + 1
+
+pts      <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+poly_utm <- st_transform(poly_sf, utm)
+
+# Map area: outline and sites, plus a margin
+b  <- st_bbox(c(st_geometry(poly_utm), st_geometry(pts)))
+m  <- margin * max(b[["xmax"]] - b[["xmin"]], b[["ymax"]] - b[["ymin"]])
+b["xmin"] <- b["xmin"] - m; b["xmax"] <- b["xmax"] + m
+b["ymin"] <- b["ymin"] - m; b["ymax"] <- b["ymax"] + m
+
+# Never narrower than min_ratio times the height
+dy0   <- b[["ymax"]] - b[["ymin"]]
+dx0   <- b[["xmax"]] - b[["xmin"]]
+min_w <- min_ratio * dy0
+if (dx0 < min_w) {
+  pad <- (min_w - dx0) / 2
+  b["xmin"] <- b["xmin"] - pad
+  b["xmax"] <- b["xmax"] + pad
+}
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26
+
+# Close sites share one label box
+xyc <- st_coordinates(pts)
+grp <- if (nrow(sites) > 1) cutree(hclust(dist(xyc), "single"), h = group_dist * dx) else 1
+xy <- do.call(rbind, lapply(split(seq_len(nrow(sites)), grp), function(i) {
+  nm <- sapply(split(sites$name[i], ceiling(seq_along(i) / 2)), paste, collapse = ", ")
+  data.frame(name = paste(nm, collapse = ",\n"),
+             X = mean(xyc[i, 1]), Y = mean(xyc[i, 2]))
+}))
+xy$label <- ifelse(xy$Y >= mean(xyc[, 2]), "above", "below")
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 3, stroke = 1, fill = "red", colour = "white") +
+  geom_label_repel(data = xy[xy$label == "above", ], aes(X, Y, label = name),
+                   nudge_y = 0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  geom_label_repel(data = xy[xy$label == "below", ], aes(X, Y, label = name),
+                   nudge_y = -0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
+
+### Mema plain ###
+
+```{r settings}
+# Region: one of "IND", "Mema", "Lakes", "Bend", "Tilemsi", "Band", "Tich", "Mande"
+region <- "Mema"
+
+region_titles <- c(IND = "Inland Niger Delta (IND)", Mema = "Méma plain",
+                   Lakes = "Lakes Region", Bend = "Niger Bend",
+                   Tilemsi = "Tilemsi Valley", Band = "Bandiagara plateau",
+                   Tich = "Tichitt escarpments", Mande = "Pays Mande")
+
+# Sites that are in the map although they lie outside the outline (names), or are left out
+add_sites  <- c()
+drop_sites <- c()
+
+# All sites (only those inside the region outline are shown)
+sites <- data.frame(
+  name = c("Koumbi Saleh",
+           "Kobadi", "Bérétouma", "Ndondi Tossokel", "Faïta",
+           "Mouyssam II", "Toubel",
+           "Jenne-jeno", "Hambarketolo", "Kaniana",
+           "Toguere Doupwil", "Toguere Galia",
+           "Sadia", "Dourou-Boro", "Pégué Cave A", "Windé Koroji",
+           "Gao Saney", "Gao Ancien",
+           "Karkarichinkat Nord", "Karkarichinkat Sud",
+           "Dia-Shoma", "Dia-Mara",
+           "Korounkorokalé", "Akumbu",
+           "Ounjougou", "Dangandouloun",
+           "Tombouze 1 (TBZ1)",
+           "Dhar Tagant", "Dhar Tichitt", "Dhar Oualata"),
+  lat  = c(15.766,
+           15.350, 15.401, 15.335, 15.538,
+           15.786, 15.777,
+           13.890556, 13.895769, 13.912469,
+           14.525, 13.960,
+           14.409, 14.285, 14.437, 15.113,
+           16.291, 16.289,
+           16.905, 16.873,
+           14.3535, 14.3502,
+           12.45, 15.07,
+           14.333, 14.333,
+           16.73,
+           18.35, 18.45, 17.90),
+  lon  = c(-7.969,
+           -5.483, -5.415, -5.517, -5.428,
+           -4.398, -4.337,
+           -4.540278, -4.541689, -4.569211,
+           -4.105, -4.440,
+           -3.825, -3.441, -3.285, -2.955,
+           0.016, -0.047,
+           0.208, 0.192,
+           -4.9651, -4.9514,
+           -8.17, -5.59,
+           -3.500, -3.500,
+           -2.93,
+           -11.05, -9.40, -7.80)
+)
+
+# Regions (approximate outlines from the regions map)
+highlight <- list(
+  IND     = cbind(lon = c(-5.2, -4.3, -3.98, -4.0, -4.45, -5.0, -5.2),
+                  lat = c(13.5, 13.35, 14.0, 14.9, 15.4, 15.2, 14.5)),
+  Mema    = cbind(lon = c(-7.0, -6.0, -5.4, -5.35, -5.25, -6.2, -7.1),
+                  lat = c(14.2, 14.0, 14.5, 15.2, 15.85, 16.0, 15.4)),
+  Lakes   = cbind(lon = c(-4.95, -3.75, -3.6, -3.9, -4.55, -5.0),
+                  lat = c(15.65, 15.6, 16.2, 17.0, 17.1, 16.3)),
+  Bend    = cbind(lon = c(-3.45, -2.0, -0.6, 1.0, 1.5, 0.7, -0.8, -2.5, -3.45),
+                  lat = c(16.3, 15.9, 15.6, 15.9, 16.9, 17.7, 17.6, 17.3, 17.05)),
+  Tilemsi = cbind(lon = c(-0.2, 0.35, 0.55, 0.5, 0.2, -0.1, -0.05, -0.25),
+                  lat = c(16.1, 16.0, 16.9, 17.8, 18.5, 18.4, 17.4, 16.7)),
+  Band    = cbind(lon = c(-3.88, -3.3, -2.5, -1.9, -2.2, -3.0, -3.85),
+                  lat = c(14.1, 13.6, 14.0, 14.9, 15.4, 15.45, 14.9)),
+  Tich    = cbind(lon = c(-11.6, -10.5, -9.2, -8.3, -7.5, -6.7, -6.4, -6.8, -7.7,
+                          -7.4, -8.0, -8.8, -9.6, -10.4, -11.3, -11.7),
+                  lat = c(19.2, 19.4, 19.1, 18.7, 18.1, 17.5, 16.8, 16.0, 16.0,
+                          16.8, 17.4, 18.0, 18.3, 18.05, 17.95, 18.4)),
+  Mande   = cbind(lon = c(-9.5, -8.0, -6.8, -6.6, -7.6, -9.0),
+                  lat = c(11.1, 10.6, 11.2, 12.7, 13.4, 13.1))
+)
+
+map_title  <- paste("Archaeological sites:", region_titles[[region]])
+file_name  <- paste0("map_", region, ".png")
+save_png   <- FALSE
+zoom       <- 9
+margin     <- 0.12   # space around the outline (share of its size)
+min_ratio  <- 1.2    # map is at least this many times wider than high
+group_dist <- 0.03   # sites closer than this (share of map width) share one label
+```
+
+```{r prepare, message=FALSE, warning=FALSE}
+# Rounded corners
+smooth_poly <- function(m, iter = 3) {
+  m <- unname(as.matrix(m))
+  for (i in seq_len(iter)) {
+    n  <- nrow(m)
+    m2 <- rbind(m, m[1, ])
+    a  <- 0.75 * m2[1:n, ] + 0.25 * m2[2:(n + 1), ]
+    b  <- 0.25 * m2[1:n, ] + 0.75 * m2[2:(n + 1), ]
+    m  <- matrix(NA_real_, 2 * n, 2)
+    m[seq(1, 2 * n, 2), ] <- a
+    m[seq(2, 2 * n, 2), ] <- b
+  }
+  m
+}
+
+# Outline of the chosen region
+poly    <- smooth_poly(highlight[[region]])
+poly_sf <- st_sfc(st_polygon(list(rbind(poly, poly[1, ]))), crs = 4326)
+
+# Keep the sites inside the outline (plus add_sites, minus drop_sites)
+sites_ll <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
+suppressMessages(sf_use_s2(FALSE))
+inside <- lengths(st_within(sites_ll, poly_sf)) > 0
+suppressMessages(sf_use_s2(TRUE))
+keep  <- (inside | sites$name %in% add_sites) & !(sites$name %in% drop_sites)
+sites <- sites[keep, ]
+stopifnot(nrow(sites) > 0)
+
+utm <- 32600 + floor((mean(poly[, 1]) + 180) / 6) + 1
+
+pts      <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+poly_utm <- st_transform(poly_sf, utm)
+
+# Map area: outline and sites, plus a margin
+b  <- st_bbox(c(st_geometry(poly_utm), st_geometry(pts)))
+m  <- margin * max(b[["xmax"]] - b[["xmin"]], b[["ymax"]] - b[["ymin"]])
+b["xmin"] <- b["xmin"] - m; b["xmax"] <- b["xmax"] + m
+b["ymin"] <- b["ymin"] - m; b["ymax"] <- b["ymax"] + m
+
+# Never narrower than min_ratio times the height
+dy0   <- b[["ymax"]] - b[["ymin"]]
+dx0   <- b[["xmax"]] - b[["xmin"]]
+min_w <- min_ratio * dy0
+if (dx0 < min_w) {
+  pad <- (min_w - dx0) / 2
+  b["xmin"] <- b["xmin"] - pad
+  b["xmax"] <- b["xmax"] + pad
+}
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26
+
+# Close sites share one label box
+xyc <- st_coordinates(pts)
+grp <- if (nrow(sites) > 1) cutree(hclust(dist(xyc), "single"), h = group_dist * dx) else 1
+xy <- do.call(rbind, lapply(split(seq_len(nrow(sites)), grp), function(i) {
+  nm <- sapply(split(sites$name[i], ceiling(seq_along(i) / 2)), paste, collapse = ", ")
+  data.frame(name = paste(nm, collapse = ",\n"),
+             X = mean(xyc[i, 1]), Y = mean(xyc[i, 2]))
+}))
+xy$label <- ifelse(xy$Y >= mean(xyc[, 2]), "above", "below")
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 3, stroke = 1, fill = "red", colour = "white") +
+  geom_label_repel(data = xy[xy$label == "above", ], aes(X, Y, label = name),
+                   nudge_y = 0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  geom_label_repel(data = xy[xy$label == "below", ], aes(X, Y, label = name),
+                   nudge_y = -0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
+
+
+### Lakes region ###
+
+```{r settings}
+# Region: one of "IND", "Mema", "Lakes", "Bend", "Tilemsi", "Band", "Tich", "Mande"
+region <- "Lakes"
+
+region_titles <- c(IND = "Inland Niger Delta (IND)", Mema = "Méma plain",
+                   Lakes = "Lakes Region", Bend = "Niger Bend",
+                   Tilemsi = "Tilemsi Valley", Band = "Bandiagara plateau",
+                   Tich = "Tichitt escarpments", Mande = "Pays Mande")
+
+# Sites that are in the map although they lie outside the outline (names), or are left out
+add_sites  <- c()
+drop_sites <- c()
+
+# All sites (only those inside the region outline are shown)
+sites <- data.frame(
+  name = c("Koumbi Saleh",
+           "Kobadi", "Bérétouma", "Ndondi Tossokel", "Faïta",
+           "Mouyssam II", "Toubel",
+           "Jenne-jeno", "Hambarketolo", "Kaniana",
+           "Toguere Doupwil", "Toguere Galia",
+           "Sadia", "Dourou-Boro", "Pégué Cave A", "Windé Koroji",
+           "Gao Saney", "Gao Ancien",
+           "Karkarichinkat Nord", "Karkarichinkat Sud",
+           "Dia-Shoma", "Dia-Mara",
+           "Korounkorokalé", "Akumbu",
+           "Ounjougou", "Dangandouloun",
+           "Tombouze 1 (TBZ1)",
+           "Dhar Tagant", "Dhar Tichitt", "Dhar Oualata"),
+  lat  = c(15.766,
+           15.350, 15.401, 15.335, 15.538,
+           15.786, 15.777,
+           13.890556, 13.895769, 13.912469,
+           14.525, 13.960,
+           14.409, 14.285, 14.437, 15.113,
+           16.291, 16.289,
+           16.905, 16.873,
+           14.3535, 14.3502,
+           12.45, 15.07,
+           14.333, 14.333,
+           16.73,
+           18.35, 18.45, 17.90),
+  lon  = c(-7.969,
+           -5.483, -5.415, -5.517, -5.428,
+           -4.398, -4.337,
+           -4.540278, -4.541689, -4.569211,
+           -4.105, -4.440,
+           -3.825, -3.441, -3.285, -2.955,
+           0.016, -0.047,
+           0.208, 0.192,
+           -4.9651, -4.9514,
+           -8.17, -5.59,
+           -3.500, -3.500,
+           -2.93,
+           -11.05, -9.40, -7.80)
+)
+
+# Regions (approximate outlines from the regions map)
+highlight <- list(
+  IND     = cbind(lon = c(-5.2, -4.3, -3.98, -4.0, -4.45, -5.0, -5.2),
+                  lat = c(13.5, 13.35, 14.0, 14.9, 15.4, 15.2, 14.5)),
+  Mema    = cbind(lon = c(-7.0, -6.0, -5.4, -5.35, -5.25, -6.2, -7.1),
+                  lat = c(14.2, 14.0, 14.5, 15.2, 15.85, 16.0, 15.4)),
+  Lakes   = cbind(lon = c(-4.95, -3.75, -3.6, -3.9, -4.55, -5.0),
+                  lat = c(15.65, 15.6, 16.2, 17.0, 17.1, 16.3)),
+  Bend    = cbind(lon = c(-3.45, -2.0, -0.6, 1.0, 1.5, 0.7, -0.8, -2.5, -3.45),
+                  lat = c(16.3, 15.9, 15.6, 15.9, 16.9, 17.7, 17.6, 17.3, 17.05)),
+  Tilemsi = cbind(lon = c(-0.2, 0.35, 0.55, 0.5, 0.2, -0.1, -0.05, -0.25),
+                  lat = c(16.1, 16.0, 16.9, 17.8, 18.5, 18.4, 17.4, 16.7)),
+  Band    = cbind(lon = c(-3.88, -3.3, -2.5, -1.9, -2.2, -3.0, -3.85),
+                  lat = c(14.1, 13.6, 14.0, 14.9, 15.4, 15.45, 14.9)),
+  Tich    = cbind(lon = c(-11.6, -10.5, -9.2, -8.3, -7.5, -6.7, -6.4, -6.8, -7.7,
+                          -7.4, -8.0, -8.8, -9.6, -10.4, -11.3, -11.7),
+                  lat = c(19.2, 19.4, 19.1, 18.7, 18.1, 17.5, 16.8, 16.0, 16.0,
+                          16.8, 17.4, 18.0, 18.3, 18.05, 17.95, 18.4)),
+  Mande   = cbind(lon = c(-9.5, -8.0, -6.8, -6.6, -7.6, -9.0),
+                  lat = c(11.1, 10.6, 11.2, 12.7, 13.4, 13.1))
+)
+
+map_title  <- paste("Archaeological sites:", region_titles[[region]])
+file_name  <- paste0("map_", region, ".png")
+save_png   <- FALSE
+zoom       <- 9
+margin     <- 0.12   # space around the outline (share of its size)
+min_ratio  <- 1.2    # map is at least this many times wider than high
+group_dist <- 0.03   # sites closer than this (share of map width) share one label
+```
+
+```{r prepare, message=FALSE, warning=FALSE}
+# Rounded corners
+smooth_poly <- function(m, iter = 3) {
+  m <- unname(as.matrix(m))
+  for (i in seq_len(iter)) {
+    n  <- nrow(m)
+    m2 <- rbind(m, m[1, ])
+    a  <- 0.75 * m2[1:n, ] + 0.25 * m2[2:(n + 1), ]
+    b  <- 0.25 * m2[1:n, ] + 0.75 * m2[2:(n + 1), ]
+    m  <- matrix(NA_real_, 2 * n, 2)
+    m[seq(1, 2 * n, 2), ] <- a
+    m[seq(2, 2 * n, 2), ] <- b
+  }
+  m
+}
+
+# Outline of the chosen region
+poly    <- smooth_poly(highlight[[region]])
+poly_sf <- st_sfc(st_polygon(list(rbind(poly, poly[1, ]))), crs = 4326)
+
+# Keep the sites inside the outline (plus add_sites, minus drop_sites)
+sites_ll <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
+suppressMessages(sf_use_s2(FALSE))
+inside <- lengths(st_within(sites_ll, poly_sf)) > 0
+suppressMessages(sf_use_s2(TRUE))
+keep  <- (inside | sites$name %in% add_sites) & !(sites$name %in% drop_sites)
+sites <- sites[keep, ]
+stopifnot(nrow(sites) > 0)
+
+utm <- 32600 + floor((mean(poly[, 1]) + 180) / 6) + 1
+
+pts      <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+poly_utm <- st_transform(poly_sf, utm)
+
+# Map area: outline and sites, plus a margin
+b  <- st_bbox(c(st_geometry(poly_utm), st_geometry(pts)))
+m  <- margin * max(b[["xmax"]] - b[["xmin"]], b[["ymax"]] - b[["ymin"]])
+b["xmin"] <- b["xmin"] - m; b["xmax"] <- b["xmax"] + m
+b["ymin"] <- b["ymin"] - m; b["ymax"] <- b["ymax"] + m
+
+# Never narrower than min_ratio times the height
+dy0   <- b[["ymax"]] - b[["ymin"]]
+dx0   <- b[["xmax"]] - b[["xmin"]]
+min_w <- min_ratio * dy0
+if (dx0 < min_w) {
+  pad <- (min_w - dx0) / 2
+  b["xmin"] <- b["xmin"] - pad
+  b["xmax"] <- b["xmax"] + pad
+}
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26
+
+# Close sites share one label box
+xyc <- st_coordinates(pts)
+grp <- if (nrow(sites) > 1) cutree(hclust(dist(xyc), "single"), h = group_dist * dx) else 1
+xy <- do.call(rbind, lapply(split(seq_len(nrow(sites)), grp), function(i) {
+  nm <- sapply(split(sites$name[i], ceiling(seq_along(i) / 2)), paste, collapse = ", ")
+  data.frame(name = paste(nm, collapse = ",\n"),
+             X = mean(xyc[i, 1]), Y = mean(xyc[i, 2]))
+}))
+xy$label <- ifelse(xy$Y >= mean(xyc[, 2]), "above", "below")
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 3, stroke = 1, fill = "red", colour = "white") +
+  geom_label_repel(data = xy[xy$label == "above", ], aes(X, Y, label = name),
+                   nudge_y = 0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  geom_label_repel(data = xy[xy$label == "below", ], aes(X, Y, label = name),
+                   nudge_y = -0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
+
+
+### Niger Bend and Tilemsi valley ###
+
+```{r settings}
+# Region: one of "IND", "Mema", "Lakes", "Bend", "Tilemsi", "Band", "Tich", "Mande"
+region <- "Bend"
+
+region_titles <- c(IND = "Inland Niger Delta (IND)", Mema = "Méma plain",
+                   Lakes = "Lakes Region", Bend = "Niger Bend and Tilemsi valley",
+                   Tilemsi = "Tilemsi Valley", Band = "Bandiagara plateau",
+                   Tich = "Tichitt escarpments", Mande = "Pays Mande")
+
+# Sites that are in the map although they lie outside the outline (names), or are left out
+add_sites  <- c()
+drop_sites <- c()
+
+# All sites (only those inside the region outline are shown)
+sites <- data.frame(
+  name = c("Koumbi Saleh",
+           "Kobadi", "Bérétouma", "Ndondi Tossokel", "Faïta",
+           "Mouyssam II", "Toubel",
+           "Jenne-jeno", "Hambarketolo", "Kaniana",
+           "Toguere Doupwil", "Toguere Galia",
+           "Sadia", "Dourou-Boro", "Pégué Cave A", "Windé Koroji",
+           "Gao Saney", "Gao Ancien",
+           "Karkarichinkat Nord", "Karkarichinkat Sud",
+           "Dia-Shoma", "Dia-Mara",
+           "Korounkorokalé", "Akumbu",
+           "Ounjougou", "Dangandouloun",
+           "Tombouze 1 (TBZ1)",
+           "Dhar Tagant", "Dhar Tichitt", "Dhar Oualata"),
+  lat  = c(15.766,
+           15.350, 15.401, 15.335, 15.538,
+           15.786, 15.777,
+           13.890556, 13.895769, 13.912469,
+           14.525, 13.960,
+           14.409, 14.285, 14.437, 15.113,
+           16.291, 16.289,
+           16.905, 16.873,
+           14.3535, 14.3502,
+           12.45, 15.07,
+           14.333, 14.333,
+           16.73,
+           18.35, 18.45, 17.90),
+  lon  = c(-7.969,
+           -5.483, -5.415, -5.517, -5.428,
+           -4.398, -4.337,
+           -4.540278, -4.541689, -4.569211,
+           -4.105, -4.440,
+           -3.825, -3.441, -3.285, -2.955,
+           0.016, -0.047,
+           0.208, 0.192,
+           -4.9651, -4.9514,
+           -8.17, -5.59,
+           -3.500, -3.500,
+           -2.93,
+           -11.05, -9.40, -7.80)
+)
+
+# Regions (approximate outlines from the regions map)
+highlight <- list(
+  IND     = cbind(lon = c(-5.2, -4.3, -3.98, -4.0, -4.45, -5.0, -5.2),
+                  lat = c(13.5, 13.35, 14.0, 14.9, 15.4, 15.2, 14.5)),
+  Mema    = cbind(lon = c(-7.0, -6.0, -5.4, -5.35, -5.25, -6.2, -7.1),
+                  lat = c(14.2, 14.0, 14.5, 15.2, 15.85, 16.0, 15.4)),
+  Lakes   = cbind(lon = c(-4.95, -3.75, -3.6, -3.9, -4.55, -5.0),
+                  lat = c(15.65, 15.6, 16.2, 17.0, 17.1, 16.3)),
+  Bend    = cbind(lon = c(-3.45, -2.0, -0.6, 1.0, 1.5, 0.7, -0.8, -2.5, -3.45),
+                  lat = c(16.3, 15.9, 15.6, 15.9, 16.9, 17.7, 17.6, 17.3, 17.05)),
+  Tilemsi = cbind(lon = c(-0.2, 0.35, 0.55, 0.5, 0.2, -0.1, -0.05, -0.25),
+                  lat = c(16.1, 16.0, 16.9, 17.8, 18.5, 18.4, 17.4, 16.7)),
+  Band    = cbind(lon = c(-3.88, -3.3, -2.5, -1.9, -2.2, -3.0, -3.85),
+                  lat = c(14.1, 13.6, 14.0, 14.9, 15.4, 15.45, 14.9)),
+  Tich    = cbind(lon = c(-11.6, -10.5, -9.2, -8.3, -7.5, -6.7, -6.4, -6.8, -7.7,
+                          -7.4, -8.0, -8.8, -9.6, -10.4, -11.3, -11.7),
+                  lat = c(19.2, 19.4, 19.1, 18.7, 18.1, 17.5, 16.8, 16.0, 16.0,
+                          16.8, 17.4, 18.0, 18.3, 18.05, 17.95, 18.4)),
+  Mande   = cbind(lon = c(-9.5, -8.0, -6.8, -6.6, -7.6, -9.0),
+                  lat = c(11.1, 10.6, 11.2, 12.7, 13.4, 13.1))
+)
+
+map_title  <- paste("Archaeological sites:", region_titles[[region]])
+file_name  <- paste0("map_", region, ".png")
+save_png   <- FALSE
+zoom       <- 9
+margin     <- 0.12   # space around the outline (share of its size)
+min_ratio  <- 1.2    # map is at least this many times wider than high
+group_dist <- 0.03   # sites closer than this (share of map width) share one label
+```
+
+```{r prepare, message=FALSE, warning=FALSE}
+# Rounded corners
+smooth_poly <- function(m, iter = 3) {
+  m <- unname(as.matrix(m))
+  for (i in seq_len(iter)) {
+    n  <- nrow(m)
+    m2 <- rbind(m, m[1, ])
+    a  <- 0.75 * m2[1:n, ] + 0.25 * m2[2:(n + 1), ]
+    b  <- 0.25 * m2[1:n, ] + 0.75 * m2[2:(n + 1), ]
+    m  <- matrix(NA_real_, 2 * n, 2)
+    m[seq(1, 2 * n, 2), ] <- a
+    m[seq(2, 2 * n, 2), ] <- b
+  }
+  m
+}
+
+# Outline of the chosen region
+poly    <- smooth_poly(highlight[[region]])
+poly_sf <- st_sfc(st_polygon(list(rbind(poly, poly[1, ]))), crs = 4326)
+
+# Keep the sites inside the outline (plus add_sites, minus drop_sites)
+sites_ll <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
+suppressMessages(sf_use_s2(FALSE))
+inside <- lengths(st_within(sites_ll, poly_sf)) > 0
+suppressMessages(sf_use_s2(TRUE))
+keep  <- (inside | sites$name %in% add_sites) & !(sites$name %in% drop_sites)
+sites <- sites[keep, ]
+stopifnot(nrow(sites) > 0)
+
+utm <- 32600 + floor((mean(poly[, 1]) + 180) / 6) + 1
+
+pts      <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+poly_utm <- st_transform(poly_sf, utm)
+
+# Map area: outline and sites, plus a margin
+b  <- st_bbox(c(st_geometry(poly_utm), st_geometry(pts)))
+m  <- margin * max(b[["xmax"]] - b[["xmin"]], b[["ymax"]] - b[["ymin"]])
+b["xmin"] <- b["xmin"] - m; b["xmax"] <- b["xmax"] + m
+b["ymin"] <- b["ymin"] - m; b["ymax"] <- b["ymax"] + m
+
+# Never narrower than min_ratio times the height
+dy0   <- b[["ymax"]] - b[["ymin"]]
+dx0   <- b[["xmax"]] - b[["xmin"]]
+min_w <- min_ratio * dy0
+if (dx0 < min_w) {
+  pad <- (min_w - dx0) / 2
+  b["xmin"] <- b["xmin"] - pad
+  b["xmax"] <- b["xmax"] + pad
+}
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26
+
+# Close sites share one label box
+xyc <- st_coordinates(pts)
+grp <- if (nrow(sites) > 1) cutree(hclust(dist(xyc), "single"), h = group_dist * dx) else 1
+xy <- do.call(rbind, lapply(split(seq_len(nrow(sites)), grp), function(i) {
+  nm <- sapply(split(sites$name[i], ceiling(seq_along(i) / 2)), paste, collapse = ", ")
+  data.frame(name = paste(nm, collapse = ",\n"),
+             X = mean(xyc[i, 1]), Y = mean(xyc[i, 2]))
+}))
+xy$label <- ifelse(xy$Y >= mean(xyc[, 2]), "above", "below")
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 3, stroke = 1, fill = "red", colour = "white") +
+  geom_label_repel(data = xy[xy$label == "above", ], aes(X, Y, label = name),
+                   nudge_y = 0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  geom_label_repel(data = xy[xy$label == "below", ], aes(X, Y, label = name),
+                   nudge_y = -0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
+
+
+### The Tichitt escarpments ###
+
+```{r settings}
+# Region: one of "IND", "Mema", "Lakes", "Bend", "Tilemsi", "Band", "Tich", "Mande"
+region <- "Tich"
+
+region_titles <- c(IND = "Inland Niger Delta (IND)", Mema = "Méma plain",
+                   Lakes = "Lakes Region", Bend = "Niger Bend and Tilemsi valley",
+                   Tilemsi = "Tilemsi Valley", Band = "Bandiagara plateau",
+                   Tich = "Tichitt escarpments", Mande = "Pays Mande")
+
+# Sites that are in the map although they lie outside the outline (names), or are left out
+add_sites  <- c("Koumbi Saleh")
+drop_sites <- c()
+
+# All sites (only those inside the region outline are shown)
+sites <- data.frame(
+  name = c("Koumbi Saleh",
+           "Kobadi", "Bérétouma", "Ndondi Tossokel", "Faïta",
+           "Mouyssam II", "Toubel",
+           "Jenne-jeno", "Hambarketolo", "Kaniana",
+           "Toguere Doupwil", "Toguere Galia",
+           "Sadia", "Dourou-Boro", "Pégué Cave A", "Windé Koroji",
+           "Gao Saney", "Gao Ancien",
+           "Karkarichinkat Nord", "Karkarichinkat Sud",
+           "Dia-Shoma", "Dia-Mara",
+           "Korounkorokalé", "Akumbu",
+           "Ounjougou", "Dangandouloun",
+           "Tombouze 1 (TBZ1)",
+           "Dhar Tagant", "Dhar Tichitt", "Dhar Oualata"),
+  lat  = c(15.766,
+           15.350, 15.401, 15.335, 15.538,
+           15.786, 15.777,
+           13.890556, 13.895769, 13.912469,
+           14.525, 13.960,
+           14.409, 14.285, 14.437, 15.113,
+           16.291, 16.289,
+           16.905, 16.873,
+           14.3535, 14.3502,
+           12.45, 15.07,
+           14.333, 14.333,
+           16.73,
+           18.35, 18.45, 17.90),
+  lon  = c(-7.969,
+           -5.483, -5.415, -5.517, -5.428,
+           -4.398, -4.337,
+           -4.540278, -4.541689, -4.569211,
+           -4.105, -4.440,
+           -3.825, -3.441, -3.285, -2.955,
+           0.016, -0.047,
+           0.208, 0.192,
+           -4.9651, -4.9514,
+           -8.17, -5.59,
+           -3.500, -3.500,
+           -2.93,
+           -11.05, -9.40, -7.80)
+)
+
+# Regions (approximate outlines from the regions map)
+highlight <- list(
+  IND     = cbind(lon = c(-5.2, -4.3, -3.98, -4.0, -4.45, -5.0, -5.2),
+                  lat = c(13.5, 13.35, 14.0, 14.9, 15.4, 15.2, 14.5)),
+  Mema    = cbind(lon = c(-7.0, -6.0, -5.4, -5.35, -5.25, -6.2, -7.1),
+                  lat = c(14.2, 14.0, 14.5, 15.2, 15.85, 16.0, 15.4)),
+  Lakes   = cbind(lon = c(-4.95, -3.75, -3.6, -3.9, -4.55, -5.0),
+                  lat = c(15.65, 15.6, 16.2, 17.0, 17.1, 16.3)),
+  Bend    = cbind(lon = c(-3.45, -2.0, -0.6, 1.0, 1.5, 0.7, -0.8, -2.5, -3.45),
+                  lat = c(16.3, 15.9, 15.6, 15.9, 16.9, 17.7, 17.6, 17.3, 17.05)),
+  Tilemsi = cbind(lon = c(-0.2, 0.35, 0.55, 0.5, 0.2, -0.1, -0.05, -0.25),
+                  lat = c(16.1, 16.0, 16.9, 17.8, 18.5, 18.4, 17.4, 16.7)),
+  Band    = cbind(lon = c(-3.88, -3.3, -2.5, -1.9, -2.2, -3.0, -3.85),
+                  lat = c(14.1, 13.6, 14.0, 14.9, 15.4, 15.45, 14.9)),
+  Tich    = cbind(lon = c(-11.6, -10.5, -9.2, -8.3, -7.5, -6.7, -6.4, -6.8, -7.7,
+                          -7.4, -8.0, -8.8, -9.6, -10.4, -11.3, -11.7),
+                  lat = c(19.2, 19.4, 19.1, 18.7, 18.1, 17.5, 16.8, 16.0, 16.0,
+                          16.8, 17.4, 18.0, 18.3, 18.05, 17.95, 18.4)),
+  Mande   = cbind(lon = c(-9.5, -8.0, -6.8, -6.6, -7.6, -9.0),
+                  lat = c(11.1, 10.6, 11.2, 12.7, 13.4, 13.1))
+)
+
+map_title  <- paste("Archaeological sites:", region_titles[[region]])
+file_name  <- paste0("map_", region, ".png")
+save_png   <- FALSE
+zoom       <- 9
+margin     <- 0.12   # space around the outline (share of its size)
+min_ratio  <- 1.2    # map is at least this many times wider than high
+group_dist <- 0.03   # sites closer than this (share of map width) share one label
+```
+
+```{r prepare, message=FALSE, warning=FALSE}
+# Rounded corners
+smooth_poly <- function(m, iter = 3) {
+  m <- unname(as.matrix(m))
+  for (i in seq_len(iter)) {
+    n  <- nrow(m)
+    m2 <- rbind(m, m[1, ])
+    a  <- 0.75 * m2[1:n, ] + 0.25 * m2[2:(n + 1), ]
+    b  <- 0.25 * m2[1:n, ] + 0.75 * m2[2:(n + 1), ]
+    m  <- matrix(NA_real_, 2 * n, 2)
+    m[seq(1, 2 * n, 2), ] <- a
+    m[seq(2, 2 * n, 2), ] <- b
+  }
+  m
+}
+
+# Outline of the chosen region
+poly    <- smooth_poly(highlight[[region]])
+poly_sf <- st_sfc(st_polygon(list(rbind(poly, poly[1, ]))), crs = 4326)
+
+# Keep the sites inside the outline (plus add_sites, minus drop_sites)
+sites_ll <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
+suppressMessages(sf_use_s2(FALSE))
+inside <- lengths(st_within(sites_ll, poly_sf)) > 0
+suppressMessages(sf_use_s2(TRUE))
+keep  <- (inside | sites$name %in% add_sites) & !(sites$name %in% drop_sites)
+sites <- sites[keep, ]
+stopifnot(nrow(sites) > 0)
+
+utm <- 32600 + floor((mean(poly[, 1]) + 180) / 6) + 1
+
+pts      <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+poly_utm <- st_transform(poly_sf, utm)
+
+# Map area: outline and sites, plus a margin
+b  <- st_bbox(c(st_geometry(poly_utm), st_geometry(pts)))
+m  <- margin * max(b[["xmax"]] - b[["xmin"]], b[["ymax"]] - b[["ymin"]])
+b["xmin"] <- b["xmin"] - m; b["xmax"] <- b["xmax"] + m
+b["ymin"] <- b["ymin"] - m; b["ymax"] <- b["ymax"] + m
+
+# Never narrower than min_ratio times the height
+dy0   <- b[["ymax"]] - b[["ymin"]]
+dx0   <- b[["xmax"]] - b[["xmin"]]
+min_w <- min_ratio * dy0
+if (dx0 < min_w) {
+  pad <- (min_w - dx0) / 2
+  b["xmin"] <- b["xmin"] - pad
+  b["xmax"] <- b["xmax"] + pad
+}
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26
+
+# Close sites share one label box
+xyc <- st_coordinates(pts)
+grp <- if (nrow(sites) > 1) cutree(hclust(dist(xyc), "single"), h = group_dist * dx) else 1
+xy <- do.call(rbind, lapply(split(seq_len(nrow(sites)), grp), function(i) {
+  nm <- sapply(split(sites$name[i], ceiling(seq_along(i) / 2)), paste, collapse = ", ")
+  data.frame(name = paste(nm, collapse = ",\n"),
+             X = mean(xyc[i, 1]), Y = mean(xyc[i, 2]))
+}))
+xy$label <- ifelse(xy$Y >= mean(xyc[, 2]), "above", "below")
+xy$label[grepl("Koumbi Saleh", xy$name)] <- "above"
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 3, stroke = 1, fill = "red", colour = "white") +
+  geom_label_repel(data = xy[xy$label == "above", ], aes(X, Y, label = name),
+                   nudge_y = 0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  geom_label_repel(data = xy[xy$label == "below", ], aes(X, Y, label = name),
+                   nudge_y = -0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
+
+### Pays Mande ###
+
+```{r settings}
+# Region: one of "IND", "Mema", "Lakes", "Bend", "Tilemsi", "Band", "Tich", "Mande"
+region <- "Mande"
+
+region_titles <- c(IND = "Inland Niger Delta (IND)", Mema = "Méma plain",
+                   Lakes = "Lakes Region", Bend = "Niger Bend",
+                   Tilemsi = "Tilemsi Valley", Band = "Bandiagara plateau",
+                   Tich = "Tichitt escarpments", Mande = "Pays Mande")
+
+# Sites that are in the map although they lie outside the outline (names), or are left out
+add_sites  <- c()
+drop_sites <- c()
+
+# All sites (only those inside the region outline are shown)
+sites <- data.frame(
+  name = c("Koumbi Saleh",
+           "Kobadi", "Bérétouma", "Ndondi Tossokel", "Faïta",
+           "Mouyssam II", "Toubel",
+           "Jenne-jeno", "Hambarketolo", "Kaniana",
+           "Toguere Doupwil", "Toguere Galia",
+           "Sadia", "Dourou-Boro", "Pégué Cave A", "Windé Koroji",
+           "Gao Saney", "Gao Ancien",
+           "Karkarichinkat Nord", "Karkarichinkat Sud",
+           "Dia-Shoma", "Dia-Mara",
+           "Korounkorokalé", "Akumbu",
+           "Ounjougou", "Dangandouloun",
+           "Tombouze 1 (TBZ1)",
+           "Dhar Tagant", "Dhar Tichitt", "Dhar Oualata"),
+  lat  = c(15.766,
+           15.350, 15.401, 15.335, 15.538,
+           15.786, 15.777,
+           13.890556, 13.895769, 13.912469,
+           14.525, 13.960,
+           14.409, 14.285, 14.437, 15.113,
+           16.291, 16.289,
+           16.905, 16.873,
+           14.3535, 14.3502,
+           12.45, 15.07,
+           14.333, 14.333,
+           16.73,
+           18.35, 18.45, 17.90),
+  lon  = c(-7.969,
+           -5.483, -5.415, -5.517, -5.428,
+           -4.398, -4.337,
+           -4.540278, -4.541689, -4.569211,
+           -4.105, -4.440,
+           -3.825, -3.441, -3.285, -2.955,
+           0.016, -0.047,
+           0.208, 0.192,
+           -4.9651, -4.9514,
+           -8.17, -5.59,
+           -3.500, -3.500,
+           -2.93,
+           -11.05, -9.40, -7.80)
+)
+
+# Regions (approximate outlines from the regions map)
+highlight <- list(
+  IND     = cbind(lon = c(-5.2, -4.3, -3.98, -4.0, -4.45, -5.0, -5.2),
+                  lat = c(13.5, 13.35, 14.0, 14.9, 15.4, 15.2, 14.5)),
+  Mema    = cbind(lon = c(-7.0, -6.0, -5.4, -5.35, -5.25, -6.2, -7.1),
+                  lat = c(14.2, 14.0, 14.5, 15.2, 15.85, 16.0, 15.4)),
+  Lakes   = cbind(lon = c(-4.95, -3.75, -3.6, -3.9, -4.55, -5.0),
+                  lat = c(15.65, 15.6, 16.2, 17.0, 17.1, 16.3)),
+  Bend    = cbind(lon = c(-3.45, -2.0, -0.6, 1.0, 1.5, 0.7, -0.8, -2.5, -3.45),
+                  lat = c(16.3, 15.9, 15.6, 15.9, 16.9, 17.7, 17.6, 17.3, 17.05)),
+  Tilemsi = cbind(lon = c(-0.2, 0.35, 0.55, 0.5, 0.2, -0.1, -0.05, -0.25),
+                  lat = c(16.1, 16.0, 16.9, 17.8, 18.5, 18.4, 17.4, 16.7)),
+  Band    = cbind(lon = c(-3.88, -3.3, -2.5, -1.9, -2.2, -3.0, -3.85),
+                  lat = c(14.1, 13.6, 14.0, 14.9, 15.4, 15.45, 14.9)),
+  Tich    = cbind(lon = c(-11.6, -10.5, -9.2, -8.3, -7.5, -6.7, -6.4, -6.8, -7.7,
+                          -7.4, -8.0, -8.8, -9.6, -10.4, -11.3, -11.7),
+                  lat = c(19.2, 19.4, 19.1, 18.7, 18.1, 17.5, 16.8, 16.0, 16.0,
+                          16.8, 17.4, 18.0, 18.3, 18.05, 17.95, 18.4)),
+  Mande   = cbind(lon = c(-9.5, -8.0, -6.8, -6.6, -7.6, -9.0),
+                  lat = c(11.1, 10.6, 11.2, 12.7, 13.4, 13.1))
+)
+
+map_title  <- paste("Archaeological sites:", region_titles[[region]])
+file_name  <- paste0("map_", region, ".png")
+save_png   <- FALSE
+zoom       <- 9
+margin     <- 0.12   # space around the outline (share of its size)
+min_ratio  <- 1.2    # map is at least this many times wider than high
+group_dist <- 0.03   # sites closer than this (share of map width) share one label
+```
+
+```{r prepare, message=FALSE, warning=FALSE}
+# Rounded corners
+smooth_poly <- function(m, iter = 3) {
+  m <- unname(as.matrix(m))
+  for (i in seq_len(iter)) {
+    n  <- nrow(m)
+    m2 <- rbind(m, m[1, ])
+    a  <- 0.75 * m2[1:n, ] + 0.25 * m2[2:(n + 1), ]
+    b  <- 0.25 * m2[1:n, ] + 0.75 * m2[2:(n + 1), ]
+    m  <- matrix(NA_real_, 2 * n, 2)
+    m[seq(1, 2 * n, 2), ] <- a
+    m[seq(2, 2 * n, 2), ] <- b
+  }
+  m
+}
+
+# Outline of the chosen region
+poly    <- smooth_poly(highlight[[region]])
+poly_sf <- st_sfc(st_polygon(list(rbind(poly, poly[1, ]))), crs = 4326)
+
+# Keep the sites inside the outline (plus add_sites, minus drop_sites)
+sites_ll <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
+suppressMessages(sf_use_s2(FALSE))
+inside <- lengths(st_within(sites_ll, poly_sf)) > 0
+suppressMessages(sf_use_s2(TRUE))
+keep  <- (inside | sites$name %in% add_sites) & !(sites$name %in% drop_sites)
+sites <- sites[keep, ]
+stopifnot(nrow(sites) > 0)
+
+utm <- 32600 + floor((mean(poly[, 1]) + 180) / 6) + 1
+
+pts      <- st_transform(st_as_sf(sites, coords = c("lon", "lat"), crs = 4326), utm)
+poly_utm <- st_transform(poly_sf, utm)
+
+# Map area: outline and sites, plus a margin
+b  <- st_bbox(c(st_geometry(poly_utm), st_geometry(pts)))
+m  <- margin * max(b[["xmax"]] - b[["xmin"]], b[["ymax"]] - b[["ymin"]])
+b["xmin"] <- b["xmin"] - m; b["xmax"] <- b["xmax"] + m
+b["ymin"] <- b["ymin"] - m; b["ymax"] <- b["ymax"] + m
+
+# Never narrower than min_ratio times the height
+dy0   <- b[["ymax"]] - b[["ymin"]]
+dx0   <- b[["xmax"]] - b[["xmin"]]
+min_w <- min_ratio * dy0
+if (dx0 < min_w) {
+  pad <- (min_w - dx0) / 2
+  b["xmin"] <- b["xmin"] - pad
+  b["xmax"] <- b["xmax"] + pad
+}
+area <- st_as_sfc(b)
+
+dx <- unname(b["xmax"] - b["xmin"])
+dy <- unname(b["ymax"] - b["ymin"])
+fig_h <- 6.3 * dy / dx + 1.26
+
+# Close sites share one label box
+xyc <- st_coordinates(pts)
+grp <- if (nrow(sites) > 1) cutree(hclust(dist(xyc), "single"), h = group_dist * dx) else 1
+xy <- do.call(rbind, lapply(split(seq_len(nrow(sites)), grp), function(i) {
+  nm <- sapply(split(sites$name[i], ceiling(seq_along(i) / 2)), paste, collapse = ", ")
+  data.frame(name = paste(nm, collapse = ",\n"),
+             X = mean(xyc[i, 1]), Y = mean(xyc[i, 2]))
+}))
+xy$label <- ifelse(xy$Y >= mean(xyc[, 2]), "above", "below")
+```
+
+```{r download, message=FALSE, warning=FALSE}
+bg <- get_tiles(area, provider = "Esri.WorldImagery", zoom = zoom, crop = TRUE)
+
+citation <- paste(strwrap(paste("Background:", get_credit("Esri.WorldImagery")),
+                          width = 80), collapse = "\n")
+
+bb <- st_bbox(st_transform(area, 4326))
+three <- function(lo, hi) round(seq(lo, hi, length.out = 5)[2:4], 3)
+```
+
+```{r map, fig.width=7, fig.height=fig_h, dpi=300, message=FALSE, warning=FALSE}
+p <- ggplot() +
+  geom_spatraster_rgb(data = bg, maxcell = Inf) +
+  geom_sf(data = pts, shape = 21, size = 3, stroke = 1, fill = "red", colour = "white") +
+  geom_label_repel(data = xy[xy$label == "above", ], aes(X, Y, label = name),
+                   nudge_y = 0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  geom_label_repel(data = xy[xy$label == "below", ], aes(X, Y, label = name),
+                   nudge_y = -0.07 * dy, fontface = "bold", size = 3, lineheight = 0.9,
+                   box.padding = 0.35, point.padding = 0.2, min.segment.length = 0,
+                   segment.colour = "white", max.overlaps = Inf, seed = 1) +
+  annotation_scale(location = "bl", style = "bar", text_col = "white") +
+  annotation_custom(rectGrob(
+    x = unit(1, "npc") - unit(0.15, "cm"), y = unit(1, "npc") - unit(0.15, "cm"),
+    width = unit(1.7, "cm"), height = unit(1.7, "cm"), just = c("right", "top"),
+    gp = gpar(fill = "white", col = "black", lwd = 1.5))) +
+  annotation_north_arrow(location = "tr", which_north = "true",
+                         height = unit(1.5, "cm"), width = unit(1.5, "cm"),
+                         pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"),
+                         style = north_arrow_fancy_orienteering()) +
+  scale_x_continuous(breaks = three(bb[["xmin"]], bb[["xmax"]])) +
+  scale_y_continuous(breaks = three(bb[["ymin"]], bb[["ymax"]])) +
+  coord_sf(crs = utm, expand = FALSE) +
+  labs(title = map_title, x = NULL, y = NULL, caption = citation) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0, size = 7),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+    axis.ticks = element_line(colour = "black"),
+    plot.background = element_rect(colour = "black", fill = "white", linewidth = 1.5),
+    plot.margin = margin(12, 20, 12, 12)
+  )
+
+print(p)
+```
+
+```{r save-map}
+#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+```
+
 
 
 -----------------------------------------
