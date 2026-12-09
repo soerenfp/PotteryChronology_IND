@@ -324,7 +324,7 @@ if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "w
 ### Map of all sites ###
 ------------------------
 
-OBS: Not good
+OBS: Not good / DO NOT RUN
 
 ```{r settings}
 # Sites (red dots)
@@ -706,7 +706,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -915,7 +915,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -1123,7 +1123,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -1332,7 +1332,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -1541,7 +1541,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -1751,7 +1751,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -1959,7 +1959,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -2128,7 +2128,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -2294,7 +2294,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -2503,7 +2503,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -2535,8 +2535,6 @@ zoom      <- 14      # satellite detail; lower (e.g. 12) for large areas
 
 # --- Town names on the large map (use towns <- NULL for none) ---
 towns <- data.frame(name = "Gao", lat = 16.272, lon = -0.045)
-
-
 
 # --- Small map ---
 inset_title  <- "Niger Bend"
@@ -2669,7 +2667,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -2838,7 +2836,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -3007,7 +3005,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -3213,7 +3211,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -3416,7 +3414,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -3583,7 +3581,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -3752,7 +3750,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -3957,8 +3955,9 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
+
 
 
 -------------
@@ -4120,7 +4119,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -4130,6 +4129,8 @@ print(p)
 --------------------
 
 Source: MacDonald, Champion and Manning (2017)
+
+OBS: Maybe change small map to the Bandiagara Plateau
 
 # Settings: "change only this chunk"
 
@@ -4284,7 +4285,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -4295,6 +4296,8 @@ print(p)
 -------------------
 
 Source: Mayor et al. 2014, Journal of Anthropological Archaeology 34
+
+OBS: Maybe change small map to Bandiagara plateau
 
 # Settings: "change only this chunk"
 
@@ -4449,7 +4452,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -4459,6 +4462,8 @@ print(p)
 ---------------
 
 Source: Mayor et al. 2014, Journal of Anthropological Archaeology 34
+
+OBS: Maybe change the small map to Bandiagara plateau
 
 # Settings: "change only this chunk"
 
@@ -4613,7 +4618,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -4788,7 +4793,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -4964,7 +4969,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
@@ -4981,14 +4986,14 @@ Sources: MacDonald 1996, Fig. 1 and pp. 429–434; MacDonald 2011, Azania 46(1),
 # --- Archaeological sites (label: "above" or "below" the point) ---
 # Change: Names, coordinates (decimal degrees, west and south negative) and "above" or "below" for each label
 sites <- data.frame(
-  name  = c("Faïta", "Bérétouma", "Kobadi", "Ndondi Tossokel"),
-  lat   = c(15.538, 15.401, 15.350, 15.335),
-  lon   = c(-5.428, -5.415, -5.483, -5.517),
-  label = c("above", "above", "above", "below")
+  name  = c("Faïta", "Bérétouma", "Ndondi Tossokel"),
+  lat   = c(15.538, 15.401, 15.335),
+  lon   = c(-5.428, -5.415, -5.517),
+  label = c("above", "above", "below")
 )
 
 # Change: Title and image file name
-map_title <- "Map of Kobadi, Bérétouma, Ndondi Tossokel and Faïta"
+map_title <- "Map of Bérétouma, Ndondi Tossokel and Faïta"
 file_name <- "mema_sites_satellite_map.png"
 save_png  <- FALSE
 zoom      <- 12
@@ -5144,9 +5149,8 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
-
 
 
 
@@ -5170,8 +5174,8 @@ sites <- data.frame(
 
 # Change: Title and image file name
 map_title <- "Mouyssam II and Toubel"
-file_name <- "map_lakes_region"
-save_png  <- TRUE
+file_name <- "mouyssam_toubel_sattelite_map.png"
+save_png  <- FALSE
 zoom      <- 12
 
 # --- Town names on the large map (use towns <- NULL for none) ---
@@ -5323,7 +5327,7 @@ print(p)
 ```
 
 ```{r save-map}
-#if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
+if (save_png) ggsave(file_name, p, width = 7, height = fig_h, dpi = 300, bg = "white")
 ```
 
 
